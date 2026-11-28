@@ -8,9 +8,7 @@ public record PublicEndpoint(HttpMethod method, String path) {
 
     public static final List<PublicEndpoint> ALL = List.of(
             new PublicEndpoint(HttpMethod.POST, "/api/auth/register/candidate"),
-            new PublicEndpoint(HttpMethod.POST, "/api/auth/register/recruiter"),
-            new PublicEndpoint(HttpMethod.GET, "/api/job-offers"),
-            new PublicEndpoint(HttpMethod.GET, "/api/job-offers/{id}"));
+            new PublicEndpoint(HttpMethod.POST, "/api/auth/register/recruiter"));
 
     String requestMatcherPattern() {
         return path.replaceAll("\\{[^}]+}", "*");

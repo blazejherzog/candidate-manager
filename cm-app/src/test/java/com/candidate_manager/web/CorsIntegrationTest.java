@@ -46,7 +46,7 @@ class CorsIntegrationTest {
 
     @Test
     void rejectsPreflightFromUnknownOrigin() throws Exception {
-        mockMvc.perform(options("/api/job-offers")
+        mockMvc.perform(options("/api/candidates/me")
                         .header(HttpHeaders.ORIGIN, "http://evil.example")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
                 .andExpect(status().isForbidden())
@@ -62,28 +62,21 @@ class CorsIntegrationTest {
     }
 
     @Test
-    void allowsAnonymousPublicListingFromFrontend() throws Exception {
-        mockMvc.perform(get("/api/job-offers").header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN))
-                .andExpect(status().isOk())
+    void allowsAnonymousPublicEndpointFromFrontend() throws Exception {
+        mockMvc.perform(post("/api/auth/register/candidate")
+                        .header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONTEND_ORIGIN));
     }
 
     @Test
-    void exposesLocationOfCreatedResourceToFrontend() throws Exception {
-        mockMvc.perform(post("/api/job-offers")
+    void exposesLocationHeaderToFrontend() throws Exception {
+        mockMvc.perform(get("/api/candidates/me")
                         .header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN)
                         .with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString()))
-                                .authorities(new SimpleGrantedAuthority("ROLE_RECRUITER")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"title": "Senior Java Developer", "companyName": "Acme", "category": "IT",
-                                 "positionLevel": "SENIOR", "workMode": "REMOTE",
-                                 "salaries": [{"contractType": "B2B", "minAmount": 20000, "maxAmount": 25000,
-                                               "currency": "PLN", "period": "MONTH"}],
-                                 "description": "We are building a recruitment platform.",
-                                 "responsibilities": ["Designing REST APIs"], "requirements": ["Java 21"]}
-                                """))
-                .andExpect(status().isCreated())
+                                .authorities(new SimpleGrantedAuthority("ROLE_CANDIDATE"))))
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONTEND_ORIGIN))
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, containsString(HttpHeaders.LOCATION)));
     }

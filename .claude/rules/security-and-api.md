@@ -16,8 +16,8 @@ paths:
 - Clients: `cm-backend` (confidential; API audience and service account for the Admin API, which in
   Keycloak 26.8 requires the `kc-admin-api` client scope) and `cm-web` (public; user login).
 - The API accepts only tokens with audience `cm-backend`. `realm_access.roles` are mapped to `ROLE_<name>`,
-  so use `@PreAuthorize("hasRole('RECRUITER')")`. All endpoints except registration and
-  `GET /api/job-offers`, `GET /api/job-offers/{id}` require a token; an invalid token is rejected (401) everywhere.
+  so use `@PreAuthorize("hasRole('RECRUITER')")`. All endpoints except registration
+  (listed in `PublicEndpoint`) require a token; an invalid token is rejected (401) everywhere.
 - Registration is not transactional across Keycloak calls, and a timeout does not say whether Keycloak created the
   user. Every registration therefore gets a random `registrationId`: a `pending_registration` row is stored before
   Keycloak is called, the user gets it as the admin-only attribute `registrationId`, and the row is deleted in the

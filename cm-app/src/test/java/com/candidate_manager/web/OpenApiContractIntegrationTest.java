@@ -36,28 +36,12 @@ class OpenApiContractIntegrationTest {
     private static final Pattern SCHEMA_REFERENCE = Pattern.compile("#/components/schemas/(\\w+)");
     private static final Set<String> PUBLIC_OPERATIONS = Set.of(
             "POST /api/auth/register/candidate",
-            "POST /api/auth/register/recruiter",
-            "GET /api/job-offers",
-            "GET /api/job-offers/{id}");
+            "POST /api/auth/register/recruiter");
     private static final Set<String> ALL_OPERATIONS = Set.of(
             "POST /api/auth/register/candidate",
             "POST /api/auth/register/recruiter",
             "GET /api/candidates/me",
-            "PUT /api/candidates/me",
-            "GET /api/candidates/me/applications",
-            "GET /api/job-offers",
-            "POST /api/job-offers",
-            "GET /api/job-offers/{id}",
-            "PUT /api/job-offers/{id}",
-            "DELETE /api/job-offers/{id}",
-            "POST /api/job-offers/{id}/publish",
-            "GET /api/recruiter/job-offers",
-            "GET /api/job-offers/{jobOfferId}/applications",
-            "POST /api/job-offers/{jobOfferId}/applications",
-            "GET /api/applications/{id}",
-            "POST /api/applications/{id}/withdraw",
-            "POST /api/applications/{id}/status",
-            "GET /api/applications/{id}/history");
+            "PUT /api/candidates/me");
 
     @Autowired
     private MockMvc mockMvc;
@@ -91,12 +75,8 @@ class OpenApiContractIntegrationTest {
     void describesRequestsAndResponsesAsTheApiHandlesThem() throws Exception {
         JsonNode apiDescription = apiDescription();
 
-        List<String> searchParameters = new ArrayList<>();
-        apiDescription.at("/paths/~1api~1job-offers/get/parameters").forEach(parameter -> searchParameters.add(parameter.get("name").asText()));
-        assertThat(searchParameters).containsExactly(
-                "keyword", "location", "category", "positionLevel", "workMode", "employmentTime", "contractType", "page", "size");
-        assertThat(apiDescription.at("/paths/~1api~1job-offers/post/responses/201/content/application~1json").isMissingNode()).isFalse();
-        assertThat(apiDescription.at("/paths/~1api~1job-offers~1{jobOfferId}~1applications/post/responses/201").isMissingNode()).isFalse();
+        assertThat(apiDescription.at("/paths/~1api~1auth~1register~1candidate/post/responses/201").isMissingNode()).isFalse();
+        assertThat(apiDescription.at("/paths/~1api~1candidates~1me/get/responses/200/content/application~1json").isMissingNode()).isFalse();
         apiDescription.get("paths").forEach(path -> path.forEach(operation ->
                 assertThat(operation.at("/responses/default/content/application~1problem+json/schema/$ref").asText())
                         .isEqualTo("#/components/schemas/ProblemDetail")));

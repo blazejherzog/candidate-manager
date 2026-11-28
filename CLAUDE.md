@@ -1,7 +1,34 @@
 # Candidate Manager
 
-Application for managing job offers and candidate applications. A recruiter manages
-the recruitment process (job offers → applications → process stages → decision).
+Application that matches candidates with recruiters by skills. A candidate fills in a short profile in the
+application (location, skills, optionally education and experience; no CV upload). A recruiter publishes a hiring
+request describing who they look for (position, skills, location, optionally education and experience). The backend
+finds matching candidates and notifies them; when both sides are interested, the recruiter offers meeting dates from
+their calendar.
+
+## Domain
+- Candidate profile: city (required), willingness to relocate, accepted work modes (`ONSITE`, `HYBRID`, `REMOTE`),
+  skills, optionally education (level and field of study) and total professional experience as a range
+  (`NONE`, `LESS_THAN_ONE_YEAR`, `ONE_TO_THREE_YEARS`, `THREE_TO_FIVE_YEARS`, `FIVE_TO_TEN_YEARS`, `MORE_THAN_TEN_YEARS`).
+  Skills have no level: verifying the level is the job of the interview.
+- Employer profile: company data shown to candidates in notifications.
+- Hiring request: position name, skills, work mode, city and radius in km (not needed for `REMOTE`), optionally minimum
+  education level, field of study and minimum experience.
+- Skills, cities and fields of study come from catalogs: skills from ESCO (Polish labels and synonyms), cities of Poland
+  with coordinates, fields of study from ISCED-F. A candidate picks skills from suggestions or types their own; every
+  entry is normalized to a canonical catalog skill (free text asynchronously by AI, `claude-haiku-5-5`), and matching
+  compares canonical skills only.
+- Match rules (all must hold):
+  - skills: the candidate has at least 60% of the request's skills (all skills weigh the same; threshold configurable),
+  - location: the candidate accepts the request's work mode, and the request is `REMOTE`, or the candidate is willing to
+    relocate, or the candidate's city is within the request's radius,
+  - education and experience: only when the request sets them, as minimums; a candidate without the data fails them.
+- Matching runs when a request is published and whenever a candidate's profile changes, against open requests. No
+  limits on the number of matches. One match per (request, candidate), so nobody is notified twice.
+- Match lifecycle (double opt-in): the candidate is notified of the employer's interest and may answer; only then the
+  recruiter sees the candidate's data and confirms; then the recruiter's calendar (Microsoft 365 through Microsoft Graph;
+  Google later) proposes meeting dates the recruiter approves, and the candidate picks one.
+- Notifications are in-app (bell with unread count).
 
 ## Stack
 - Java 21, Spring Boot 3.5.x, Maven (wrapper: `./mvnw`)
@@ -17,12 +44,12 @@ Single deployable artifact (`cm-app`), split into Maven modules by domain:
 | `cm-app` | Entry point, security configuration, `application.yaml` |
 | `cm-shared` | Shared infrastructure: messaging (outbox, `IdempotentConsumer`, retention), Keycloak config, business `Clock` |
 | `cm-auth` | Registration and users (Keycloak Admin API) |
-| `cm-candidate` | Candidates |
-| `cm-job` | Job offers |
-| `cm-application` | Job applications (candidate applies, recruiter decides) |
-| `cm-resume` | Candidate resumes |
-| `cm-event` | Recruitment process history built from events |
-| `cm-integration` | External integrations |
+| `cm-candidate` | Candidate profile |
+
+Planned modules, created in the stage that needs them: `cm-catalog` (skills, cities, fields of study and their
+suggestions), `cm-employer` (employer profile), `cm-hiring` (hiring requests), `cm-matching` (matching and the match
+lifecycle with its history), `cm-notification` (in-app notifications), `cm-integration` (AI skill normalization,
+Microsoft Graph).
 
 Rules:
 - No splitting into microservices. Module boundaries are package and Maven dependency boundaries.
@@ -54,10 +81,7 @@ Loaded when working on matching files (`paths` in each file):
 - `security-and-api.md`: roles, tokens, registration, realm hardening, `ProblemDetail` errors.
 - `local-environment.md`: Keycloak realm import, local secret, SQL logging, curl login.
 - `candidates.md`: `cm-candidate` profile, name ownership, lost update detection.
-- `job-offers.md`: `cm-job` lifecycle, visibility, expiration, public search and its performance guards.
-- `job-applications.md`: `cm-application` statuses, uniqueness, visibility, reading other modules.
 - `frontend-contract.md`: browser login with PKCE, CORS, OpenAPI description and its committed snapshot.
-- `application-history.md`: `cm-event` consumers, ordering, visibility of the process history.
 
 A new domain module gets its own rule file scoped to its paths.
 
@@ -66,17 +90,9 @@ A new domain module gets its own rule file scoped to its paths.
 - Registration endpoints have no rate limiting (they are now called from the browser).
 - Keycloak realm in the repo is for local development: production needs exact `cm-web` redirect URIs, disabled direct
   access grants and its own client secret.
-- Recruiters cannot change their own first and last name (no recruiter profile yet).
+- Recruiters cannot change their own first and last name (no employer profile yet).
 - Outbox: a row that always fails to send (e.g. missing exchange) blocks the rows behind it; deliberate
   fail-loud choice. Alternative if needed: `attempts` + `next_attempt_at` columns with backoff.
 - Outbox: one publisher confirm per message; if throughput becomes a problem, measure first, then consider
   more relay instances, batched confirms or correlated confirms.
-- Dead-lettered and unroutable messages are only stored; there is no alerting or re-drive tooling
-  (a dead-lettered application event leaves a gap in the process history).
-- Job offers: "at least one salary" is enforced only by request validation, because it spans two tables.
-- Job offers: expiration is only derived from the date (see `cm-job`). When a module has to react to it (notify
-  applicants, close the recruitment process), add an `EXPIRED` status set by a scheduler that publishes a
-  `JobOfferExpiredEvent` through the outbox; keep the date condition in queries so visibility stays exact.
-- Job offers: recruiters cannot close an offer before its `validUntil` yet. When they can, applying must lock the offer
-  row (e.g. `FOR SHARE` in `JobOfferDirectory`), otherwise an application may be stored after closing.
-- Job applications: offers have no vacancy limit; adding one requires a lock or constraint for concurrent hiring.
+- Dead-lettered and unroutable messages are only stored; there is no alerting or re-drive tooling.

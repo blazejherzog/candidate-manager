@@ -16,11 +16,6 @@
 		<module>cm-shared</module>
 		<module>cm-auth</module>
 		<module>cm-candidate</module>
-		<module>cm-job</module>
-		<module>cm-application</module>
-		<module>cm-resume</module>
-		<module>cm-event</module>
-		<module>cm-integration</module>
 		<module>cm-app</module>
 	</modules>
 
@@ -45,31 +40,6 @@
 			<dependency>
 				<groupId>com.candidate-manager</groupId>
 				<artifactId>cm-candidate</artifactId>
-				<version>${project.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>com.candidate-manager</groupId>
-				<artifactId>cm-job</artifactId>
-				<version>${project.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>com.candidate-manager</groupId>
-				<artifactId>cm-application</artifactId>
-				<version>${project.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>com.candidate-manager</groupId>
-				<artifactId>cm-resume</artifactId>
-				<version>${project.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>com.candidate-manager</groupId>
-				<artifactId>cm-event</artifactId>
-				<version>${project.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>com.candidate-manager</groupId>
-				<artifactId>cm-integration</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>

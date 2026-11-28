@@ -14,7 +14,7 @@ class CorsDefaultsTest {
     void allowsNoOriginWhenNoneIsConfigured() {
         CorsConfiguration configuration = new SecurityConfig()
                 .corsConfigurationSource(new CorsProperties(null))
-                .getCorsConfiguration(new MockHttpServletRequest("GET", "/api/job-offers"));
+                .getCorsConfiguration(new MockHttpServletRequest("GET", "/api/candidates/me"));
 
         assertThat(configuration).isNotNull();
         assertThat(configuration.checkOrigin("http://localhost:5173")).isNull();

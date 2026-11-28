@@ -73,26 +73,6 @@
             <groupId>com.candidate-manager</groupId>
             <artifactId>cm-candidate</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.candidate-manager</groupId>
-            <artifactId>cm-job</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.candidate-manager</groupId>
-            <artifactId>cm-application</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.candidate-manager</groupId>
-            <artifactId>cm-resume</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.candidate-manager</groupId>
-            <artifactId>cm-event</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.candidate-manager</groupId>
-            <artifactId>cm-integration</artifactId>
-        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
