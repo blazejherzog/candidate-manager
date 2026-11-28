@@ -45,11 +45,11 @@ Single deployable artifact (`cm-app`), split into Maven modules by domain:
 | `cm-shared` | Shared infrastructure: messaging (outbox, `IdempotentConsumer`, retention), Keycloak config, business `Clock` |
 | `cm-auth` | Registration and users (Keycloak Admin API) |
 | `cm-candidate` | Candidate profile |
+| `cm-catalog` | Catalogs (skills, cities, fields of study) and their suggestions |
 
-Planned modules, created in the stage that needs them: `cm-catalog` (skills, cities, fields of study and their
-suggestions), `cm-employer` (employer profile), `cm-hiring` (hiring requests), `cm-matching` (matching and the match
-lifecycle with its history), `cm-notification` (in-app notifications), `cm-integration` (AI skill normalization,
-Microsoft Graph).
+Planned modules, created in the stage that needs them: `cm-employer` (employer profile), `cm-hiring` (hiring
+requests), `cm-matching` (matching and the match lifecycle with its history), `cm-notification` (in-app
+notifications), `cm-integration` (AI skill normalization, Microsoft Graph).
 
 Rules:
 - No splitting into microservices. Module boundaries are package and Maven dependency boundaries.
@@ -81,6 +81,7 @@ Loaded when working on matching files (`paths` in each file):
 - `security-and-api.md`: roles, tokens, registration, realm hardening, `ProblemDetail` errors.
 - `local-environment.md`: Keycloak realm import, local secret, SQL logging, curl login.
 - `candidates.md`: `cm-candidate` profile, name ownership, lost update detection.
+- `catalog.md`: `cm-catalog` sources and their import, search normalization, ranking and performance guards.
 - `frontend-contract.md`: browser login with PKCE, CORS, OpenAPI description and its committed snapshot.
 
 A new domain module gets its own rule file scoped to its paths.

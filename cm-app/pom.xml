@@ -73,6 +73,10 @@
             <groupId>com.candidate-manager</groupId>
             <artifactId>cm-candidate</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.candidate-manager</groupId>
+            <artifactId>cm-catalog</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

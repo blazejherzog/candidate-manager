@@ -16,6 +16,7 @@
 		<module>cm-shared</module>
 		<module>cm-auth</module>
 		<module>cm-candidate</module>
+		<module>cm-catalog</module>
 		<module>cm-app</module>
 	</modules>
 
@@ -40,6 +41,11 @@
 			<dependency>
 				<groupId>com.candidate-manager</groupId>
 				<artifactId>cm-candidate</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.candidate-manager</groupId>
+				<artifactId>cm-catalog</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>
