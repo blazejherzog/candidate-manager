@@ -4,19 +4,26 @@
       "CandidateProfile" : {
         "properties" : {
           "city" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/ProfileCity"
+          },
+          "complete" : {
+            "type" : "boolean"
           },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
           },
+          "education" : {
+            "$ref" : "#/components/schemas/ProfileEducation"
+          },
           "email" : {
             "type" : "string"
           },
-          "firstName" : {
+          "experience" : {
+            "enum" : [ "NONE", "LESS_THAN_ONE_YEAR", "ONE_TO_THREE_YEARS", "THREE_TO_FIVE_YEARS", "FIVE_TO_TEN_YEARS", "MORE_THAN_TEN_YEARS" ],
             "type" : "string"
           },
-          "headline" : {
+          "firstName" : {
             "type" : "string"
           },
           "id" : {
@@ -29,8 +36,11 @@
           "phoneNumber" : {
             "type" : "string"
           },
-          "summary" : {
-            "type" : "string"
+          "skills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProfileSkill"
+            },
+            "type" : "array"
           },
           "updatedAt" : {
             "format" : "date-time",
@@ -39,6 +49,16 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "willingToRelocate" : {
+            "type" : "boolean"
+          },
+          "workModes" : {
+            "items" : {
+              "enum" : [ "ONSITE", "HYBRID", "REMOTE" ],
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -127,6 +147,65 @@
         },
         "type" : "object"
       },
+      "ProfileCity" : {
+        "properties" : {
+          "county" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "municipality" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "voivodeship" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProfileEducation" : {
+        "properties" : {
+          "fieldOfStudy" : {
+            "$ref" : "#/components/schemas/ProfileFieldOfStudy"
+          },
+          "level" : {
+            "enum" : [ "VOCATIONAL", "SECONDARY", "BACHELOR", "MASTER", "DOCTORATE" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProfileFieldOfStudy" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProfileSkill" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "verified" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "RegisterUserRequest" : {
         "properties" : {
           "email" : {
@@ -176,18 +255,35 @@
       },
       "UpdateCandidateProfileRequest" : {
         "properties" : {
-          "city" : {
-            "maxLength" : 100,
-            "minLength" : 0,
+          "cityId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "customSkills" : {
+            "items" : {
+              "maxLength" : 100,
+              "minLength" : 0,
+              "pattern" : "(?s).*[\\p{L}\\p{N}].*",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "educationLevel" : {
+            "enum" : [ "VOCATIONAL", "SECONDARY", "BACHELOR", "MASTER", "DOCTORATE" ],
+            "type" : "string"
+          },
+          "experience" : {
+            "enum" : [ "NONE", "LESS_THAN_ONE_YEAR", "ONE_TO_THREE_YEARS", "THREE_TO_FIVE_YEARS", "FIVE_TO_TEN_YEARS", "MORE_THAN_TEN_YEARS" ],
+            "type" : "string"
+          },
+          "fieldOfStudyCode" : {
+            "pattern" : "[0-9]{4}",
             "type" : "string"
           },
           "firstName" : {
             "maxLength" : 255,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "headline" : {
-            "maxLength" : 120,
             "minLength" : 0,
             "type" : "string"
           },
@@ -200,14 +296,28 @@
             "pattern" : "\\+[1-9][0-9]{7,14}",
             "type" : "string"
           },
-          "summary" : {
-            "maxLength" : 2000,
-            "minLength" : 0,
-            "type" : "string"
+          "skillIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
           },
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "willingToRelocate" : {
+            "type" : "boolean"
+          },
+          "workModes" : {
+            "items" : {
+              "enum" : [ "ONSITE", "HYBRID", "REMOTE" ],
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "required" : [ "firstName", "lastName", "version" ],

@@ -3,6 +3,9 @@ package com.candidate_manager.candidate.application;
 import com.candidate_manager.candidate.domain.Candidate;
 import com.candidate_manager.candidate.domain.CandidateDetails;
 import com.candidate_manager.candidate.domain.CandidateRepository;
+import com.candidate_manager.shared.directory.CatalogDirectory;
+import com.candidate_manager.shared.directory.CatalogSkill;
+import com.candidate_manager.shared.profile.WorkMode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -10,6 +13,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
@@ -17,7 +26,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CandidateProfileService {
 
+    public static final int MAX_SKILLS = 50;
+
     private final CandidateRepository candidateRepository;
+    private final CatalogDirectory catalogDirectory;
+    private final CandidateProfileMapper candidateProfileMapper;
 
     @Transactional
     public void createProfile(UUID userId, String email, String firstName, String lastName) {
@@ -27,22 +40,63 @@ public class CandidateProfileService {
 
     @Transactional(readOnly = true)
     public CandidateProfile findProfile(UUID userId) {
-        return CandidateProfile.from(findCandidate(userId));
+        return candidateProfileMapper.toProfile(findCandidate(userId));
     }
 
     @Transactional
-    public CandidateProfile updateProfile(UUID userId, CandidateDetails details, long expectedVersion) {
+    public CandidateProfile updateProfile(UUID userId, CandidateProfileChange change, long expectedVersion) {
         Candidate candidate = findCandidate(userId);
         if (!candidate.hasVersion(expectedVersion)) {
             throw new ObjectOptimisticLockingFailureException(Candidate.class, candidate.getId());
         }
-        candidate.updateDetails(details, Instant.now());
-        CandidateProfile updatedProfile = CandidateProfile.from(candidateRepository.saveAndFlush(candidate));
+        candidate.updateDetails(validatedDetails(change), Instant.now());
+        CandidateProfile updatedProfile = candidateProfileMapper.toProfile(candidateRepository.saveAndFlush(candidate));
         log.info("Updated candidate profile {} to version {}", updatedProfile.id(), updatedProfile.version());
         return updatedProfile;
     }
 
+    private CandidateDetails validatedDetails(CandidateProfileChange change) {
+        List<Map<String, String>> fieldErrors = new ArrayList<>();
+        if (change.cityId() != null && catalogDirectory.findCity(change.cityId()).isEmpty()) {
+            fieldErrors.add(fieldError("cityId", "unknown city"));
+        }
+        if (change.fieldOfStudyCode() != null) {
+            if (change.educationLevel() == null) {
+                fieldErrors.add(fieldError("fieldOfStudyCode", "requires educationLevel"));
+            } else if (catalogDirectory.findFieldOfStudy(change.fieldOfStudyCode()).isEmpty()) {
+                fieldErrors.add(fieldError("fieldOfStudyCode", "unknown field of study"));
+            }
+        }
+        Map<UUID, CatalogSkill> chosenSkills = catalogDirectory.findSkills(change.skillIds());
+        if (chosenSkills.size() != change.skillIds().size()) {
+            fieldErrors.add(fieldError("skillIds", "contains unknown skills"));
+        }
+        Set<UUID> skillIds = new LinkedHashSet<>(change.skillIds());
+        change.customSkills().forEach(label -> skillIds.add(catalogDirectory.resolveCustomSkill(label).id()));
+        if (skillIds.size() > MAX_SKILLS) {
+            fieldErrors.add(fieldError("customSkills", "at most %d skills in total".formatted(MAX_SKILLS)));
+        }
+        if (!fieldErrors.isEmpty()) {
+            throw new InvalidCandidateProfileException(fieldErrors);
+        }
+        return new CandidateDetails(
+                change.firstName(),
+                change.lastName(),
+                change.phoneNumber(),
+                change.cityId(),
+                change.willingToRelocate(),
+                change.workModes().isEmpty() ? EnumSet.noneOf(WorkMode.class) : EnumSet.copyOf(change.workModes()),
+                skillIds,
+                change.educationLevel(),
+                change.fieldOfStudyCode(),
+                change.experience());
+    }
+
     private Candidate findCandidate(UUID userId) {
         return candidateRepository.findByUserId(userId).orElseThrow(CandidateProfileNotFoundException::new);
+    }
+
+    private static Map<String, String> fieldError(String field, String message) {
+        return Map.of("field", field, "message", message);
     }
 }

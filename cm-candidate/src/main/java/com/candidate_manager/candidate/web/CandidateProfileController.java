@@ -30,7 +30,7 @@ public class CandidateProfileController {
     @PutMapping
     public CandidateProfile updateOwnProfile(@Valid @RequestBody UpdateCandidateProfileRequest request,
                                              Principal candidate) {
-        return candidateProfileService.updateProfile(userIdOf(candidate), request.toDetails(), request.version());
+        return candidateProfileService.updateProfile(userIdOf(candidate), request.toChange(), request.version());
     }
 
     private static UUID userIdOf(Principal principal) {

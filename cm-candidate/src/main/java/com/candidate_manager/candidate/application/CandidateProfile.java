@@ -1,8 +1,10 @@
 package com.candidate_manager.candidate.application;
 
-import com.candidate_manager.candidate.domain.Candidate;
+import com.candidate_manager.shared.profile.ExperienceRange;
+import com.candidate_manager.shared.profile.WorkMode;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public record CandidateProfile(
@@ -11,27 +13,16 @@ public record CandidateProfile(
         String firstName,
         String lastName,
         String phoneNumber,
-        String city,
-        String headline,
-        String summary,
+        ProfileCity city,
+        boolean willingToRelocate,
+        List<WorkMode> workModes,
+        List<ProfileSkill> skills,
+        ProfileEducation education,
+        ExperienceRange experience,
+        boolean complete,
         Instant createdAt,
         Instant updatedAt,
         long version) {
-
-    static CandidateProfile from(Candidate candidate) {
-        return new CandidateProfile(
-                candidate.getId(),
-                candidate.getEmail(),
-                candidate.getFirstName(),
-                candidate.getLastName(),
-                candidate.getPhoneNumber(),
-                candidate.getCity(),
-                candidate.getHeadline(),
-                candidate.getSummary(),
-                candidate.getCreatedAt(),
-                candidate.getUpdatedAt(),
-                candidate.getVersion());
-    }
 
     @Override
     public String toString() {

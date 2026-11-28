@@ -37,5 +37,7 @@ paths:
   brute force protection locks a user for 60 s (growing up to 15 min) after 5 failed logins.
   Direct access grants on `cm-web` exist only for local curl and must be disabled in production.
 - Errors are returned as `ProblemDetail`. `ApiExceptionHandler` (`cm-app`) adds `errors[]` (`field`, `message`)
-  to validation errors (request body, query parameters), maps optimistic locking failures to 409 and query or
-  transaction timeouts to 503; module handlers map only their domain exceptions.
+  to validation errors (request body, query parameters) and to unreadable bodies with a known JSON path (e.g. an unknown
+  enum value at `workModes[0]`), maps optimistic locking failures to 409 and query or transaction timeouts to 503;
+  module handlers map only their domain exceptions. Checks needing other modules (unknown catalog ids) use the same
+  `errors[]` shape.

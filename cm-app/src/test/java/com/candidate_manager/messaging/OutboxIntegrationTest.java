@@ -56,6 +56,8 @@ class OutboxIntegrationTest {
     void cleanUp() {
         jdbcTemplate.update("DELETE FROM outbox_event");
         jdbcTemplate.update("DELETE FROM processed_event");
+        jdbcTemplate.update("DELETE FROM candidate_skill");
+        jdbcTemplate.update("DELETE FROM candidate_work_mode");
         jdbcTemplate.update("DELETE FROM candidate");
     }
 
