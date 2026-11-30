@@ -4,6 +4,7 @@ import com.candidate_manager.KeycloakTestContainer;
 import com.candidate_manager.TestcontainersConfiguration;
 import com.candidate_manager.shared.config.messaging.outbox.OutboxRelay;
 import com.candidate_manager.shared.event.CandidateRegisteredEvent;
+import com.candidate_manager.shared.event.RecruiterRegisteredEvent;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
@@ -86,14 +87,14 @@ class CandidateProfileCreationIntegrationTest {
     }
 
     @Test
-    void doesNotPublishCandidateRegisteredEventForRecruiter() throws Exception {
+    void publishesRecruiterRegisteredEventInsteadOfCandidateOneForRecruiter() throws Exception {
         String username = uniqueUsername();
 
         register("/api/auth/register/recruiter", username);
 
-        assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM outbox_event WHERE payload->>'email' = ?", Integer.class, emailOf(username)))
-                .isZero();
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT event_type FROM outbox_event WHERE payload->>'email' = ?", String.class, emailOf(username)))
+                .containsExactly(RecruiterRegisteredEvent.class.getName());
     }
 
     private void register(String endpoint, String username) throws Exception {

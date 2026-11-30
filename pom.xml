@@ -17,6 +17,8 @@
 		<module>cm-auth</module>
 		<module>cm-candidate</module>
 		<module>cm-catalog</module>
+		<module>cm-employer</module>
+		<module>cm-hiring</module>
 		<module>cm-app</module>
 	</modules>
 
@@ -46,6 +48,16 @@
 			<dependency>
 				<groupId>com.candidate-manager</groupId>
 				<artifactId>cm-catalog</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.candidate-manager</groupId>
+				<artifactId>cm-employer</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.candidate-manager</groupId>
+				<artifactId>cm-hiring</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>

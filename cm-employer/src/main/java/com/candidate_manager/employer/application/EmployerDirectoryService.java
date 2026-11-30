@@ -1,0 +1,35 @@
+package com.candidate_manager.employer.application;
+
+import com.candidate_manager.employer.domain.Employer;
+import com.candidate_manager.employer.domain.EmployerRepository;
+import com.candidate_manager.shared.directory.EmployerCard;
+import com.candidate_manager.shared.directory.EmployerDirectory;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+class EmployerDirectoryService implements EmployerDirectory {
+
+    private final EmployerRepository employerRepository;
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<EmployerCard> findEmployerOfRecruiter(UUID recruiterUserId) {
+        return employerRepository.findByUserId(recruiterUserId).map(EmployerDirectoryService::toCard);
+    }
+
+    private static EmployerCard toCard(Employer employer) {
+        return new EmployerCard(
+                employer.getId(),
+                employer.getUserId(),
+                employer.getCompanyName(),
+                employer.getCompanyDescription(),
+                employer.getWebsite(),
+                employer.getCityId());
+    }
+}

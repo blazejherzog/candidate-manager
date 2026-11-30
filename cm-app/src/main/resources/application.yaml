@@ -60,6 +60,10 @@ rabbitmq:
       exchange: cm.auth
       routing-key: auth.candidate-registered
       durable: true
+    - name: cm-employer.recruiter-registered
+      exchange: cm.auth
+      routing-key: auth.recruiter-registered
+      durable: true
 
 registration:
   cleanup:

@@ -4,7 +4,9 @@ import com.candidate_manager.auth.domain.UserRole;
 import com.candidate_manager.auth.infrastructure.KeycloakAdminClient;
 import com.candidate_manager.auth.infrastructure.PendingRegistrationRepository;
 import com.candidate_manager.shared.config.messaging.publisher.EventPublisher;
+import com.candidate_manager.shared.config.messaging.event.DomainEvent;
 import com.candidate_manager.shared.event.CandidateRegisteredEvent;
+import com.candidate_manager.shared.event.RecruiterRegisteredEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,22 +45,18 @@ public class UserService {
     }
 
     private void completeRegistration(UUID registrationId, String userId, RegisterUserCommand command, UserRole role) {
-        if (role == UserRole.CANDIDATE) {
-            publishCandidateRegistered(userId, command);
-        }
+        eventPublisher.publish(registeredEventOf(UUID.fromString(userId), command, role));
         if (!pendingRegistrationRepository.delete(registrationId)) {
             throw new RegistrationExpiredException();
         }
     }
 
-    private void publishCandidateRegistered(String userId, RegisterUserCommand command) {
-        CandidateRegisteredEvent event = new CandidateRegisteredEvent(
-                UUID.randomUUID(),
-                Instant.now(),
-                UUID.fromString(userId),
-                command.email(),
-                command.firstName(),
-                command.lastName());
-        eventPublisher.publish(event);
+    private static DomainEvent registeredEventOf(UUID userId, RegisterUserCommand command, UserRole role) {
+        return switch (role) {
+            case CANDIDATE -> new CandidateRegisteredEvent(
+                    UUID.randomUUID(), Instant.now(), userId, command.email(), command.firstName(), command.lastName());
+            case RECRUITER -> new RecruiterRegisteredEvent(
+                    UUID.randomUUID(), Instant.now(), userId, command.email(), command.firstName(), command.lastName());
+        };
     }
 }

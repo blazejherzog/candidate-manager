@@ -6,6 +6,8 @@ import com.candidate_manager.candidate.domain.CandidateRepository;
 import com.candidate_manager.shared.directory.CatalogDirectory;
 import com.candidate_manager.shared.directory.CatalogSkill;
 import com.candidate_manager.shared.profile.WorkMode;
+import com.candidate_manager.shared.web.InvalidFieldsException;
+import com.candidate_manager.shared.web.InvalidFieldsException.FieldError;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -56,7 +58,7 @@ public class CandidateProfileService {
     }
 
     private CandidateDetails validatedDetails(CandidateProfileChange change) {
-        List<Map<String, String>> fieldErrors = new ArrayList<>();
+        List<FieldError> fieldErrors = new ArrayList<>();
         if (change.cityId() != null && catalogDirectory.findCity(change.cityId()).isEmpty()) {
             fieldErrors.add(fieldError("cityId", "unknown city"));
         }
@@ -77,7 +79,7 @@ public class CandidateProfileService {
             fieldErrors.add(fieldError("customSkills", "at most %d skills in total".formatted(MAX_SKILLS)));
         }
         if (!fieldErrors.isEmpty()) {
-            throw new InvalidCandidateProfileException(fieldErrors);
+            throw new InvalidFieldsException(fieldErrors);
         }
         return new CandidateDetails(
                 change.firstName(),
@@ -96,7 +98,7 @@ public class CandidateProfileService {
         return candidateRepository.findByUserId(userId).orElseThrow(CandidateProfileNotFoundException::new);
     }
 
-    private static Map<String, String> fieldError(String field, String message) {
-        return Map.of("field", field, "message", message);
+    private static FieldError fieldError(String field, String message) {
+        return new FieldError(field, message);
     }
 }

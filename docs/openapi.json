@@ -84,6 +84,75 @@
         },
         "type" : "object"
       },
+      "EmployerCity" : {
+        "properties" : {
+          "county" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "municipality" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "voivodeship" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "EmployerProfile" : {
+        "properties" : {
+          "city" : {
+            "$ref" : "#/components/schemas/EmployerCity"
+          },
+          "companyDescription" : {
+            "type" : "string"
+          },
+          "companyName" : {
+            "type" : "string"
+          },
+          "complete" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "website" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "FieldOfStudy" : {
         "properties" : {
           "code" : {
@@ -108,6 +177,219 @@
           },
           "name" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HiringRequestDetails" : {
+        "properties" : {
+          "city" : {
+            "$ref" : "#/components/schemas/RequestCity"
+          },
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "fieldsOfStudy" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RequestFieldOfStudy"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "minEducationLevel" : {
+            "enum" : [ "VOCATIONAL", "SECONDARY", "BACHELOR", "MASTER", "DOCTORATE" ],
+            "type" : "string"
+          },
+          "minExperience" : {
+            "enum" : [ "NONE", "LESS_THAN_ONE_YEAR", "ONE_TO_THREE_YEARS", "THREE_TO_FIVE_YEARS", "FIVE_TO_TEN_YEARS", "MORE_THAN_TEN_YEARS" ],
+            "type" : "string"
+          },
+          "openUntil" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "positionName" : {
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "radiusKm" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RequestSkill"
+            },
+            "type" : "array"
+          },
+          "state" : {
+            "enum" : [ "DRAFT", "OPEN", "EXPIRED", "CLOSED" ],
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "workMode" : {
+            "enum" : [ "ONSITE", "HYBRID", "REMOTE" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HiringRequestRequest" : {
+        "properties" : {
+          "cityId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "customSkills" : {
+            "items" : {
+              "maxLength" : 100,
+              "minLength" : 0,
+              "pattern" : "(?s).*[\\p{L}\\p{N}].*",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "description" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "fieldOfStudyCodes" : {
+            "items" : {
+              "pattern" : "[0-9]{4}",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "minEducationLevel" : {
+            "enum" : [ "VOCATIONAL", "SECONDARY", "BACHELOR", "MASTER", "DOCTORATE" ],
+            "type" : "string"
+          },
+          "minExperience" : {
+            "enum" : [ "NONE", "LESS_THAN_ONE_YEAR", "ONE_TO_THREE_YEARS", "THREE_TO_FIVE_YEARS", "FIVE_TO_TEN_YEARS", "MORE_THAN_TEN_YEARS" ],
+            "type" : "string"
+          },
+          "positionName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "radiusKm" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skillIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "workMode" : {
+            "enum" : [ "ONSITE", "HYBRID", "REMOTE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "positionName" ],
+        "type" : "object"
+      },
+      "HiringRequestSummary" : {
+        "properties" : {
+          "cityName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "openUntil" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "positionName" : {
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "skillCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "enum" : [ "DRAFT", "OPEN", "EXPIRED", "CLOSED" ],
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "workMode" : {
+            "enum" : [ "ONSITE", "HYBRID", "REMOTE" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HiringRequestSummaryPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HiringRequestSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -238,6 +520,53 @@
         "required" : [ "email", "firstName", "lastName", "password", "username" ],
         "type" : "object"
       },
+      "RequestCity" : {
+        "properties" : {
+          "county" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "municipality" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "voivodeship" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RequestFieldOfStudy" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RequestSkill" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "verified" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "SkillSuggestion" : {
         "properties" : {
           "id" : {
@@ -321,6 +650,60 @@
           }
         },
         "required" : [ "firstName", "lastName", "version" ],
+        "type" : "object"
+      },
+      "UpdateEmployerProfileRequest" : {
+        "properties" : {
+          "cityId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "companyDescription" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "companyName" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "firstName" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lastName" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "pattern" : "\\+[1-9][0-9]{7,14}",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "website" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "pattern" : "https?://\\S+\\.\\S+",
+            "type" : "string"
+          }
+        },
+        "required" : [ "firstName", "lastName", "version" ],
+        "type" : "object"
+      },
+      "VersionRequest" : {
+        "properties" : {
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
         "type" : "object"
       }
     },
@@ -408,7 +791,7 @@
     },
     "/api/candidates/me" : {
       "get" : {
-        "operationId" : "findOwnProfile",
+        "operationId" : "findOwnProfile_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -434,7 +817,7 @@
         "tags" : [ "candidate-profile-controller" ]
       },
       "put" : {
-        "operationId" : "updateOwnProfile",
+        "operationId" : "updateOwnProfile_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -603,6 +986,414 @@
           }
         },
         "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/employers/me" : {
+      "get" : {
+        "operationId" : "findOwnProfile",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmployerProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "employer-profile-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateOwnProfile",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateEmployerProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmployerProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "employer-profile-controller" ]
+      }
+    },
+    "/api/hiring-requests" : {
+      "get" : {
+        "operationId" : "listOwn",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "DRAFT", "OPEN", "EXPIRED", "CLOSED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HiringRequestSummaryPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "hiring-request-controller" ]
+      },
+      "post" : {
+        "operationId" : "createDraft",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HiringRequestRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HiringRequestDetails"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "hiring-request-controller" ]
+      }
+    },
+    "/api/hiring-requests/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "hiring-request-controller" ]
+      },
+      "get" : {
+        "operationId" : "find",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HiringRequestDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "hiring-request-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HiringRequestRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HiringRequestDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "hiring-request-controller" ]
+      }
+    },
+    "/api/hiring-requests/{id}/close" : {
+      "post" : {
+        "operationId" : "close",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HiringRequestDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "hiring-request-controller" ]
+      }
+    },
+    "/api/hiring-requests/{id}/duplicate" : {
+      "post" : {
+        "operationId" : "duplicate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HiringRequestDetails"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "hiring-request-controller" ]
+      }
+    },
+    "/api/hiring-requests/{id}/publish" : {
+      "post" : {
+        "operationId" : "publish",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HiringRequestDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "hiring-request-controller" ]
       }
     }
   },

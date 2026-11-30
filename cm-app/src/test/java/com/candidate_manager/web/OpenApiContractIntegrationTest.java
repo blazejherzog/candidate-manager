@@ -44,7 +44,17 @@ class OpenApiContractIntegrationTest {
             "PUT /api/candidates/me",
             "GET /api/catalog/skills",
             "GET /api/catalog/cities",
-            "GET /api/catalog/fields-of-study");
+            "GET /api/catalog/fields-of-study",
+            "GET /api/employers/me",
+            "PUT /api/employers/me",
+            "GET /api/hiring-requests",
+            "POST /api/hiring-requests",
+            "GET /api/hiring-requests/{id}",
+            "PUT /api/hiring-requests/{id}",
+            "DELETE /api/hiring-requests/{id}",
+            "POST /api/hiring-requests/{id}/publish",
+            "POST /api/hiring-requests/{id}/close",
+            "POST /api/hiring-requests/{id}/duplicate");
 
     @Autowired
     private MockMvc mockMvc;
@@ -80,6 +90,8 @@ class OpenApiContractIntegrationTest {
 
         assertThat(apiDescription.at("/paths/~1api~1auth~1register~1candidate/post/responses/201").isMissingNode()).isFalse();
         assertThat(apiDescription.at("/paths/~1api~1candidates~1me/get/responses/200/content/application~1json").isMissingNode()).isFalse();
+        assertThat(apiDescription.at("/paths/~1api~1hiring-requests/post/responses/201/content/application~1json").isMissingNode()).isFalse();
+        assertThat(apiDescription.at("/paths/~1api~1hiring-requests~1{id}~1duplicate/post/responses/201").isMissingNode()).isFalse();
         apiDescription.get("paths").forEach(path -> path.forEach(operation ->
                 assertThat(operation.at("/responses/default/content/application~1problem+json/schema/$ref").asText())
                         .isEqualTo("#/components/schemas/ProblemDetail")));

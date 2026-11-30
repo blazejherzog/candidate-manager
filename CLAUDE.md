@@ -13,7 +13,7 @@ their calendar.
   Skills have no level: verifying the level is the job of the interview.
 - Employer profile: company data shown to candidates in notifications.
 - Hiring request: position name, skills, work mode, city and radius in km (not needed for `REMOTE`), optionally minimum
-  education level, field of study and minimum experience.
+  education level, fields of study (any of them) and minimum experience. Open for 60 days after publication.
 - Skills, cities and fields of study come from catalogs: skills from ESCO (Polish labels and synonyms), cities of Poland
   with coordinates, fields of study from ISCED-F. A candidate picks skills from suggestions or types their own; every
   entry is normalized to a canonical catalog skill (free text asynchronously by AI, `claude-haiku-5-5`), and matching
@@ -46,10 +46,11 @@ Single deployable artifact (`cm-app`), split into Maven modules by domain:
 | `cm-auth` | Registration and users (Keycloak Admin API) |
 | `cm-candidate` | Candidate profile |
 | `cm-catalog` | Catalogs (skills, cities, fields of study) and their suggestions |
+| `cm-employer` | Employer profile (company data of a recruiter) |
+| `cm-hiring` | Hiring requests: drafts, publication for 60 days, closing |
 
-Planned modules, created in the stage that needs them: `cm-employer` (employer profile), `cm-hiring` (hiring
-requests), `cm-matching` (matching and the match lifecycle with its history), `cm-notification` (in-app
-notifications), `cm-integration` (AI skill normalization, Microsoft Graph).
+Planned modules, created in the stage that needs them: `cm-matching` (matching and the match lifecycle with its
+history), `cm-notification` (in-app notifications), `cm-integration` (AI skill normalization, Microsoft Graph).
 
 Rules:
 - No splitting into microservices. Module boundaries are package and Maven dependency boundaries.
@@ -82,6 +83,8 @@ Loaded when working on matching files (`paths` in each file):
 - `local-environment.md`: Keycloak realm import, local secret, SQL logging, curl login.
 - `candidates.md`: `cm-candidate` profile, name ownership, lost update detection.
 - `catalog.md`: `cm-catalog` sources and their import, search normalization, ranking and performance guards.
+- `employers.md`: `cm-employer` profile created from registration, completeness needed for publishing.
+- `hiring-requests.md`: `cm-hiring` lifecycle, publishing rules, derived expiration, ownership.
 - `frontend-contract.md`: browser login with PKCE, CORS, OpenAPI description and its committed snapshot.
 
 A new domain module gets its own rule file scoped to its paths.
@@ -91,7 +94,6 @@ A new domain module gets its own rule file scoped to its paths.
 - Registration endpoints have no rate limiting (they are now called from the browser).
 - Keycloak realm in the repo is for local development: production needs exact `cm-web` redirect URIs, disabled direct
   access grants and its own client secret.
-- Recruiters cannot change their own first and last name (no employer profile yet).
 - Outbox: a row that always fails to send (e.g. missing exchange) blocks the rows behind it; deliberate
   fail-loud choice. Alternative if needed: `attempts` + `next_attempt_at` columns with backoff.
 - Outbox: one publisher confirm per message; if throughput becomes a problem, measure first, then consider
