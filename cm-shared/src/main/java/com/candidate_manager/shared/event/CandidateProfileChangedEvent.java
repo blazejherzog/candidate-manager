@@ -22,7 +22,9 @@ public record CandidateProfileChangedEvent(
         Set<UUID> skillIds,
         EducationLevel educationLevel,
         String fieldOfStudyCode,
-        ExperienceRange experience) implements DomainEvent {
+        ExperienceRange experience,
+        UUID userId,
+        Long cityId) implements DomainEvent {
 
     public static final String EXCHANGE = "cm.candidate";
     public static final String ROUTING_KEY = "candidate.profile-changed";

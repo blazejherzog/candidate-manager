@@ -1,6 +1,109 @@
 {
   "components" : {
     "schemas" : {
+      "CandidateMatchDetails" : {
+        "properties" : {
+          "city" : {
+            "$ref" : "#/components/schemas/MatchCity"
+          },
+          "company" : {
+            "$ref" : "#/components/schemas/MatchCompany"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "fieldsOfStudy" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MatchFieldOfStudy"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "minEducationLevel" : {
+            "enum" : [ "VOCATIONAL", "SECONDARY", "BACHELOR", "MASTER", "DOCTORATE" ],
+            "type" : "string"
+          },
+          "minExperience" : {
+            "enum" : [ "NONE", "LESS_THAN_ONE_YEAR", "ONE_TO_THREE_YEARS", "THREE_TO_FIVE_YEARS", "FIVE_TO_TEN_YEARS", "MORE_THAN_TEN_YEARS" ],
+            "type" : "string"
+          },
+          "openUntil" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "positionName" : {
+            "type" : "string"
+          },
+          "radiusKm" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "recruiter" : {
+            "$ref" : "#/components/schemas/MatchRecruiter"
+          },
+          "skills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MatchSkill"
+            },
+            "type" : "array"
+          },
+          "state" : {
+            "enum" : [ "PROPOSED", "EXPIRED", "CANDIDATE_INTERESTED", "CANDIDATE_DECLINED", "RECRUITER_CONFIRMED", "RECRUITER_DECLINED" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "workMode" : {
+            "enum" : [ "ONSITE", "HYBRID", "REMOTE" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CandidateMatchSummary" : {
+        "properties" : {
+          "companyName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "matchedSkillCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "positionName" : {
+            "type" : "string"
+          },
+          "requiredSkillCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "enum" : [ "PROPOSED", "EXPIRED", "CANDIDATE_INTERESTED", "CANDIDATE_DECLINED", "RECRUITER_CONFIRMED", "RECRUITER_DECLINED" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "CandidateProfile" : {
         "properties" : {
           "city" : {
@@ -394,6 +497,144 @@
         },
         "type" : "object"
       },
+      "MatchAnswerRequest" : {
+        "properties" : {
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
+      "MatchCandidate" : {
+        "properties" : {
+          "city" : {
+            "$ref" : "#/components/schemas/MatchCity"
+          },
+          "educationLevel" : {
+            "enum" : [ "VOCATIONAL", "SECONDARY", "BACHELOR", "MASTER", "DOCTORATE" ],
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "experience" : {
+            "enum" : [ "NONE", "LESS_THAN_ONE_YEAR", "ONE_TO_THREE_YEARS", "THREE_TO_FIVE_YEARS", "FIVE_TO_TEN_YEARS", "MORE_THAN_TEN_YEARS" ],
+            "type" : "string"
+          },
+          "fieldOfStudy" : {
+            "$ref" : "#/components/schemas/MatchFieldOfStudy"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "type" : "string"
+          },
+          "skills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MatchSkill"
+            },
+            "type" : "array"
+          },
+          "willingToRelocate" : {
+            "type" : "boolean"
+          },
+          "workModes" : {
+            "items" : {
+              "enum" : [ "ONSITE", "HYBRID", "REMOTE" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "MatchCity" : {
+        "properties" : {
+          "county" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "municipality" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "voivodeship" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MatchCompany" : {
+        "properties" : {
+          "cityName" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "website" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MatchFieldOfStudy" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MatchRecruiter" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MatchSkill" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "shared" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "MatchSummary" : {
         "properties" : {
           "hiringRequestId" : {
@@ -403,6 +644,67 @@
           "matchedCandidates" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "NotificationPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationView"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "NotificationView" : {
+        "properties" : {
+          "companyName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "hiringRequestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "matchId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "positionName" : {
+            "type" : "string"
+          },
+          "read" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "enum" : [ "MATCH_PROPOSED", "CANDIDATE_INTERESTED", "RECRUITER_CONFIRMED", "RECRUITER_DECLINED" ],
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -501,6 +803,77 @@
         },
         "type" : "object"
       },
+      "RecruiterMatchDetails" : {
+        "properties" : {
+          "candidate" : {
+            "$ref" : "#/components/schemas/MatchCandidate"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "hiringRequestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "matchedSkillCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "positionName" : {
+            "type" : "string"
+          },
+          "requiredSkillCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "enum" : [ "PROPOSED", "EXPIRED", "CANDIDATE_INTERESTED", "CANDIDATE_DECLINED", "RECRUITER_CONFIRMED", "RECRUITER_DECLINED" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "RecruiterMatchSummary" : {
+        "properties" : {
+          "candidateName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "matchedSkillCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "requiredSkillCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "enum" : [ "PROPOSED", "EXPIRED", "CANDIDATE_INTERESTED", "CANDIDATE_DECLINED", "RECRUITER_CONFIRMED", "RECRUITER_DECLINED" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "RegisterUserRequest" : {
         "properties" : {
           "email" : {
@@ -591,6 +964,15 @@
           },
           "matchedAlias" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UnreadNotificationCount" : {
+        "properties" : {
+          "unread" : {
+            "format" : "int64",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -800,6 +1182,168 @@
         },
         "security" : [ ],
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/candidate/matches" : {
+      "get" : {
+        "operationId" : "listOwn_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CandidateMatchSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "candidate-match-controller" ]
+      }
+    },
+    "/api/candidate/matches/{id}" : {
+      "get" : {
+        "operationId" : "find_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CandidateMatchDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "candidate-match-controller" ]
+      }
+    },
+    "/api/candidate/matches/{id}/decline" : {
+      "post" : {
+        "operationId" : "decline_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MatchAnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CandidateMatchDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "candidate-match-controller" ]
+      }
+    },
+    "/api/candidate/matches/{id}/interest" : {
+      "post" : {
+        "operationId" : "expressInterest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MatchAnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CandidateMatchDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "candidate-match-controller" ]
       }
     },
     "/api/candidates/me" : {
@@ -1160,6 +1704,46 @@
         "tags" : [ "hiring-request-controller" ]
       }
     },
+    "/api/hiring-requests/{hiringRequestId}/matches" : {
+      "get" : {
+        "operationId" : "listForRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "hiringRequestId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RecruiterMatchSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "recruiter-match-controller" ]
+      }
+    },
     "/api/hiring-requests/{id}" : {
       "delete" : {
         "operationId" : "delete",
@@ -1452,6 +2036,281 @@
           }
         },
         "tags" : [ "match-summary-controller" ]
+      }
+    },
+    "/api/notifications" : {
+      "get" : {
+        "operationId" : "listOwn_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/notifications/read-all" : {
+      "post" : {
+        "operationId" : "markAllRead",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnreadNotificationCount"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/notifications/unread-count" : {
+      "get" : {
+        "operationId" : "countUnread",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnreadNotificationCount"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/notifications/{id}/read" : {
+      "post" : {
+        "operationId" : "markRead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/recruiter/matches/{id}" : {
+      "get" : {
+        "operationId" : "find_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecruiterMatchDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "recruiter-match-controller" ]
+      }
+    },
+    "/api/recruiter/matches/{id}/confirm" : {
+      "post" : {
+        "operationId" : "confirm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MatchAnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecruiterMatchDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "recruiter-match-controller" ]
+      }
+    },
+    "/api/recruiter/matches/{id}/decline" : {
+      "post" : {
+        "operationId" : "decline",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MatchAnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecruiterMatchDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "recruiter-match-controller" ]
       }
     }
   },

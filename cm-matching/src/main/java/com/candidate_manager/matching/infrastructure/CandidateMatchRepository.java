@@ -1,6 +1,7 @@
 package com.candidate_manager.matching.infrastructure;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -9,6 +10,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -31,16 +33,30 @@ public class CandidateMatchRepository {
             AND shared.matched_skill_count * 100 >= request.required_skill_count * :thresholdPercent
             """;
     private static final String INSERT_MATCHES = """
-            INSERT INTO candidate_match (id, hiring_request_id, candidate_id, matched_skill_count, required_skill_count,
-                                         status, created_at)
-            SELECT gen_random_uuid(), request.hiring_request_id, candidate.candidate_id, shared.matched_skill_count,
-                   request.required_skill_count, 'PROPOSED', :now
-            FROM (%s) shared
-            JOIN matching_request request ON request.hiring_request_id = shared.hiring_request_id
-            JOIN matching_candidate candidate ON candidate.candidate_id = shared.candidate_id
-            WHERE %s
-            ON CONFLICT (hiring_request_id, candidate_id) DO NOTHING
+            WITH inserted AS (
+                INSERT INTO candidate_match (id, hiring_request_id, candidate_id, matched_skill_count,
+                                             required_skill_count, status, created_at, version)
+                SELECT gen_random_uuid(), request.hiring_request_id, candidate.candidate_id, shared.matched_skill_count,
+                       request.required_skill_count, 'PROPOSED', :now, 0
+                FROM (%s) shared
+                JOIN matching_request request ON request.hiring_request_id = shared.hiring_request_id
+                JOIN matching_candidate candidate ON candidate.candidate_id = shared.candidate_id
+                WHERE %s
+                ON CONFLICT (hiring_request_id, candidate_id) DO NOTHING
+                RETURNING id, hiring_request_id, candidate_id
+            )
+            SELECT inserted.id, inserted.hiring_request_id, candidate.user_id AS candidate_user_id,
+                   request.recruiter_user_id, request.position_name
+            FROM inserted
+            JOIN matching_candidate candidate ON candidate.candidate_id = inserted.candidate_id
+            JOIN matching_request request ON request.hiring_request_id = inserted.hiring_request_id
             """;
+    private static final RowMapper<NewMatch> NEW_MATCH = (row, rowNumber) -> new NewMatch(
+            row.getObject("id", UUID.class),
+            row.getObject("hiring_request_id", UUID.class),
+            row.getObject("candidate_user_id", UUID.class),
+            row.getObject("recruiter_user_id", UUID.class),
+            row.getString("position_name"));
     private static final String SKILLS_SHARED_WITH_REQUEST = """
             SELECT request_skill.hiring_request_id, candidate_skill.candidate_id, count(*) AS matched_skill_count
             FROM matching_request_skill request_skill
@@ -58,14 +74,14 @@ public class CandidateMatchRepository {
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
-    public int matchCandidatesToRequest(UUID hiringRequestId, int thresholdPercent, LocalDate today, Instant now) {
-        return jdbcTemplate.update(INSERT_MATCHES.formatted(SKILLS_SHARED_WITH_REQUEST, ELIGIBILITY),
-                parameters(thresholdPercent, today, now).addValue("hiringRequestId", hiringRequestId));
+    public List<NewMatch> matchCandidatesToRequest(UUID hiringRequestId, int thresholdPercent, LocalDate today, Instant now) {
+        return jdbcTemplate.query(INSERT_MATCHES.formatted(SKILLS_SHARED_WITH_REQUEST, ELIGIBILITY),
+                parameters(thresholdPercent, today, now).addValue("hiringRequestId", hiringRequestId), NEW_MATCH);
     }
 
-    public int matchRequestsToCandidate(UUID candidateId, int thresholdPercent, LocalDate today, Instant now) {
-        return jdbcTemplate.update(INSERT_MATCHES.formatted(SKILLS_SHARED_WITH_CANDIDATE, ELIGIBILITY),
-                parameters(thresholdPercent, today, now).addValue("candidateId", candidateId));
+    public List<NewMatch> matchRequestsToCandidate(UUID candidateId, int thresholdPercent, LocalDate today, Instant now) {
+        return jdbcTemplate.query(INSERT_MATCHES.formatted(SKILLS_SHARED_WITH_CANDIDATE, ELIGIBILITY),
+                parameters(thresholdPercent, today, now).addValue("candidateId", candidateId), NEW_MATCH);
     }
 
     public Map<UUID, Integer> countMatchesOfOwnedRequests(UUID recruiterUserId, Collection<UUID> hiringRequestIds) {

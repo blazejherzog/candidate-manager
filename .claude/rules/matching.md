@@ -29,5 +29,20 @@ paths:
   current data.
 - `GET /api/matching/hiring-requests/summary?hiringRequestIds=` (`RECRUITER`, at most 100 ids) returns match counts
   of the caller's published requests, owned by `matching_request.recruiter_user_id`; drafts and other recruiters'
-  requests are left out. Candidates stay anonymous until both sides agree (next stage).
-- No `MatchProposedEvent` yet: it comes with its first consumer (notifications).
+  requests are left out.
+- Every new match publishes `MatchProposedEvent` (`cm.matching`) in the same transaction; the matching statement returns
+  the new rows (`WITH inserted AS (INSERT ... RETURNING ...)`). Copies saved before the candidate's `user_id` was
+  carried by events cannot be notified and are logged.
+- Lifecycle (double opt-in, `Match`): `PROPOSED` -> `CANDIDATE_INTERESTED` | `CANDIDATE_DECLINED`;
+  `CANDIDATE_INTERESTED` -> `RECRUITER_CONFIRMED` | `RECRUITER_DECLINED`. Every answer is final and sends the
+  `version` the client saw (409 otherwise; `@Version` for overlapping answers). A `PROPOSED` match of a closed or
+  expired request is shown as `EXPIRED` (derived, not stored) and cannot be answered; a candidate who was already
+  interested can still be confirmed or declined after closing.
+- Privacy, enforced by the API: the recruiter sees an anonymous entry (state and skill counts) until the candidate is
+  interested, then the candidate's contact (`CandidateDirectory`), city, skills, education and experience. The candidate
+  sees the company (live from `EmployerDirectory`) from the start and the recruiter's name, email and phone only after
+  `RECRUITER_CONFIRMED`.
+- API: candidate `GET /api/candidate/matches[/{id}]`, `POST .../{id}/interest|decline`; recruiter
+  `GET /api/hiring-requests/{id}/matches`, `GET /api/recruiter/matches/{id}`, `POST .../{id}/confirm|decline`. Another
+  user's match answers 404. Interest publishes `CandidateInterestedEvent`, the recruiter's answer
+  `RecruiterRespondedEvent`; a candidate's decline notifies nobody.

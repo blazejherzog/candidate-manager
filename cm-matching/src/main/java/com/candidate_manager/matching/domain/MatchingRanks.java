@@ -15,4 +15,12 @@ public final class MatchingRanks {
     public static Integer experienceRank(ExperienceRange experience) {
         return experience == null ? null : experience.ordinal();
     }
+
+    public static EducationLevel educationLevelOf(Integer rank) {
+        return rank == null ? null : EducationLevel.values()[rank - 1];
+    }
+
+    public static ExperienceRange experienceOf(Integer rank) {
+        return rank == null ? null : ExperienceRange.values()[rank];
+    }
 }

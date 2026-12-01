@@ -76,6 +76,18 @@ rabbitmq:
       exchange: cm.hiring
       routing-key: hiring.request-closed
       durable: true
+    - name: cm-notification.match-proposed
+      exchange: cm.matching
+      routing-key: matching.match-proposed
+      durable: true
+    - name: cm-notification.candidate-interested
+      exchange: cm.matching
+      routing-key: matching.candidate-interested
+      durable: true
+    - name: cm-notification.recruiter-responded
+      exchange: cm.matching
+      routing-key: matching.recruiter-responded
+      durable: true
 
 matching:
   skill-threshold-percent: 60

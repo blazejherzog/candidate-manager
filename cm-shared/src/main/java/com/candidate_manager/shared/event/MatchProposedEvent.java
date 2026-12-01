@@ -1,0 +1,44 @@
+package com.candidate_manager.shared.event;
+
+import com.candidate_manager.shared.config.messaging.event.DomainEvent;
+
+import java.time.Instant;
+import java.util.UUID;
+
+public record MatchProposedEvent(
+        UUID eventId,
+        Instant occurredAt,
+        UUID matchId,
+        UUID hiringRequestId,
+        UUID candidateUserId,
+        String positionName,
+        String companyName) implements DomainEvent {
+
+    public static final String EXCHANGE = "cm.matching";
+    public static final String ROUTING_KEY = "matching.match-proposed";
+
+    @Override
+    public UUID getEventId() {
+        return eventId;
+    }
+
+    @Override
+    public Instant getOccurredAt() {
+        return occurredAt;
+    }
+
+    @Override
+    public String getExchange() {
+        return EXCHANGE;
+    }
+
+    @Override
+    public String getRoutingKey() {
+        return ROUTING_KEY;
+    }
+
+    @Override
+    public String toString() {
+        return "MatchProposedEvent[eventId=%s, matchId=%s]".formatted(eventId, matchId);
+    }
+}

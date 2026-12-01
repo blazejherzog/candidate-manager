@@ -150,7 +150,10 @@ public class HiringRequestService {
                 Set.copyOf(request.getFieldOfStudyCodes()),
                 request.getMinExperience(),
                 request.getPublishedAt(),
-                request.getOpenUntil());
+                request.getOpenUntil(),
+                request.getPositionName(),
+                request.getDescription(),
+                request.getWorkMode() == WorkMode.REMOTE ? null : request.getCityId());
     }
 
     private HiringRequest findOwned(UUID recruiterUserId, UUID hiringRequestId) {

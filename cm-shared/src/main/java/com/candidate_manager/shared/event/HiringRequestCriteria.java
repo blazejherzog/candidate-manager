@@ -21,5 +21,8 @@ public record HiringRequestCriteria(
         Set<String> fieldOfStudyCodes,
         ExperienceRange minExperience,
         Instant publishedAt,
-        LocalDate openUntil) {
+        LocalDate openUntil,
+        String positionName,
+        String description,
+        Long cityId) {
 }

@@ -31,13 +31,15 @@ public class MatchingProjectionRepository {
                 .addValue("educationRank", MatchingRanks.educationRank(profile.educationLevel()))
                 .addValue("fieldOfStudyCode", profile.fieldOfStudyCode())
                 .addValue("experienceRank", MatchingRanks.experienceRank(profile.experience()))
-                .addValue("updatedAt", Timestamp.from(now));
+                .addValue("updatedAt", Timestamp.from(now))
+                .addValue("userId", profile.userId())
+                .addValue("cityId", profile.cityId());
         boolean saved = jdbcTemplate.update("""
                 INSERT INTO matching_candidate (candidate_id, profile_version, complete, latitude, longitude,
                                                 willing_to_relocate, work_modes, education_rank, field_of_study_code,
-                                                experience_rank, updated_at)
+                                                experience_rank, updated_at, user_id, city_id)
                 VALUES (:candidateId, :profileVersion, :complete, :latitude, :longitude, :willingToRelocate,
-                        :workModes, :educationRank, :fieldOfStudyCode, :experienceRank, :updatedAt)
+                        :workModes, :educationRank, :fieldOfStudyCode, :experienceRank, :updatedAt, :userId, :cityId)
                 ON CONFLICT (candidate_id) DO UPDATE SET
                     profile_version = EXCLUDED.profile_version,
                     complete = EXCLUDED.complete,
@@ -48,7 +50,9 @@ public class MatchingProjectionRepository {
                     education_rank = EXCLUDED.education_rank,
                     field_of_study_code = EXCLUDED.field_of_study_code,
                     experience_rank = EXCLUDED.experience_rank,
-                    updated_at = EXCLUDED.updated_at
+                    updated_at = EXCLUDED.updated_at,
+                    user_id = EXCLUDED.user_id,
+                    city_id = EXCLUDED.city_id
                 WHERE matching_candidate.profile_version < EXCLUDED.profile_version
                 """, parameters) == 1;
         if (saved) {
@@ -87,10 +91,11 @@ public class MatchingProjectionRepository {
         return """
                 INSERT INTO matching_request (hiring_request_id, recruiter_user_id, work_mode, latitude, longitude,
                                               radius_km, min_education_rank, field_of_study_codes, min_experience_rank,
-                                              required_skill_count, published_at, open_until, closed)
+                                              required_skill_count, published_at, open_until, closed, position_name,
+                                              description, city_id)
                 VALUES (:hiringRequestId, :recruiterUserId, :workMode, :latitude, :longitude, :radiusKm,
                         :minEducationRank, :fieldOfStudyCodes, :minExperienceRank, :requiredSkillCount, :publishedAt,
-                        :openUntil, :closed)
+                        :openUntil, :closed, :positionName, :description, :cityId)
                 """ + conflictClause;
     }
 
@@ -108,6 +113,9 @@ public class MatchingProjectionRepository {
                 .addValue("requiredSkillCount", criteria.skillIds().size())
                 .addValue("publishedAt", Timestamp.from(criteria.publishedAt()))
                 .addValue("openUntil", criteria.openUntil())
-                .addValue("closed", closed);
+                .addValue("closed", closed)
+                .addValue("positionName", criteria.positionName())
+                .addValue("description", criteria.description())
+                .addValue("cityId", criteria.cityId());
     }
 }

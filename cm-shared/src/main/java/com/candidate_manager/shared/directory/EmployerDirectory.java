@@ -6,4 +6,6 @@ import java.util.UUID;
 public interface EmployerDirectory {
 
     Optional<EmployerCard> findEmployerOfRecruiter(UUID recruiterUserId);
+
+    Optional<RecruiterContact> findRecruiterContact(UUID recruiterUserId);
 }

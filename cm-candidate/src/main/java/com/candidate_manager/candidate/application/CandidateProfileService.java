@@ -116,7 +116,9 @@ public class CandidateProfileService {
                 Set.copyOf(candidate.getSkillIds()),
                 candidate.getEducationLevel(),
                 candidate.getFieldOfStudyCode(),
-                candidate.getExperience());
+                candidate.getExperience(),
+                candidate.getUserId(),
+                candidate.getCityId());
     }
 
     private Candidate findCandidate(UUID userId) {

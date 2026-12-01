@@ -55,7 +55,19 @@ class OpenApiContractIntegrationTest {
             "POST /api/hiring-requests/{id}/publish",
             "POST /api/hiring-requests/{id}/close",
             "POST /api/hiring-requests/{id}/duplicate",
-            "GET /api/matching/hiring-requests/summary");
+            "GET /api/matching/hiring-requests/summary",
+            "GET /api/candidate/matches",
+            "GET /api/candidate/matches/{id}",
+            "POST /api/candidate/matches/{id}/interest",
+            "POST /api/candidate/matches/{id}/decline",
+            "GET /api/hiring-requests/{hiringRequestId}/matches",
+            "GET /api/recruiter/matches/{id}",
+            "POST /api/recruiter/matches/{id}/confirm",
+            "POST /api/recruiter/matches/{id}/decline",
+            "GET /api/notifications",
+            "GET /api/notifications/unread-count",
+            "POST /api/notifications/{id}/read",
+            "POST /api/notifications/read-all");
 
     @Autowired
     private MockMvc mockMvc;

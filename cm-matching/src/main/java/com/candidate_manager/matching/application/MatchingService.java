@@ -3,9 +3,14 @@ package com.candidate_manager.matching.application;
 import com.candidate_manager.matching.infrastructure.CandidateMatchRepository;
 import com.candidate_manager.matching.infrastructure.MatchingLock;
 import com.candidate_manager.matching.infrastructure.MatchingProjectionRepository;
+import com.candidate_manager.matching.infrastructure.NewMatch;
+import com.candidate_manager.shared.config.messaging.publisher.EventPublisher;
+import com.candidate_manager.shared.directory.EmployerCard;
+import com.candidate_manager.shared.directory.EmployerDirectory;
 import com.candidate_manager.shared.event.CandidateProfileChangedEvent;
 import com.candidate_manager.shared.event.HiringRequestClosedEvent;
 import com.candidate_manager.shared.event.HiringRequestPublishedEvent;
+import com.candidate_manager.shared.event.MatchProposedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -15,6 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -26,6 +35,8 @@ public class MatchingService {
     private final CandidateMatchRepository candidateMatchRepository;
     private final MatchingProperties matchingProperties;
     private final Clock businessClock;
+    private final EmployerDirectory employerDirectory;
+    private final EventPublisher eventPublisher;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void onCandidateProfileChanged(CandidateProfileChangedEvent profile) {
@@ -34,9 +45,10 @@ public class MatchingService {
             log.info("Ignored outdated version {} of candidate profile {}", profile.profileVersion(), profile.candidateId());
             return;
         }
-        int matches = candidateMatchRepository.matchRequestsToCandidate(profile.candidateId(),
+        List<NewMatch> matches = candidateMatchRepository.matchRequestsToCandidate(profile.candidateId(),
                 matchingProperties.skillThresholdPercent(), LocalDate.now(businessClock), Instant.now());
-        log.info("Matched candidate {} to {} new hiring requests", profile.candidateId(), matches);
+        announce(matches);
+        log.info("Matched candidate {} to {} new hiring requests", profile.candidateId(), matches.size());
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -46,9 +58,24 @@ public class MatchingService {
             log.info("Hiring request {} is already known to matching", event.criteria().hiringRequestId());
             return;
         }
-        int matches = candidateMatchRepository.matchCandidatesToRequest(event.criteria().hiringRequestId(),
+        List<NewMatch> matches = candidateMatchRepository.matchCandidatesToRequest(event.criteria().hiringRequestId(),
                 matchingProperties.skillThresholdPercent(), LocalDate.now(businessClock), Instant.now());
-        log.info("Matched hiring request {} to {} candidates", event.criteria().hiringRequestId(), matches);
+        announce(matches);
+        log.info("Matched hiring request {} to {} candidates", event.criteria().hiringRequestId(), matches.size());
+    }
+
+    private void announce(List<NewMatch> matches) {
+        Map<UUID, String> companyNames = new HashMap<>();
+        for (NewMatch match : matches) {
+            if (match.candidateUserId() == null) {
+                log.warn("Match {} has no candidate user to notify", match.matchId());
+                continue;
+            }
+            String companyName = companyNames.computeIfAbsent(match.recruiterUserId(), recruiterUserId ->
+                    employerDirectory.findEmployerOfRecruiter(recruiterUserId).map(EmployerCard::companyName).orElse(null));
+            eventPublisher.publish(new MatchProposedEvent(UUID.randomUUID(), Instant.now(), match.matchId(),
+                    match.hiringRequestId(), match.candidateUserId(), match.positionName(), companyName));
+        }
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
