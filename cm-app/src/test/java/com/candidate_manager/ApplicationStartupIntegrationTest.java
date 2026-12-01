@@ -34,8 +34,8 @@ class ApplicationStartupIntegrationTest {
 
     @Test
     void createsProcessedEventTable() {
-        Integer rowCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM processed_event", Integer.class);
+        String table = jdbcTemplate.queryForObject("SELECT CAST(to_regclass('processed_event') AS text)", String.class);
 
-        assertThat(rowCount).isZero();
+        assertThat(table).isEqualTo("processed_event");
     }
 }

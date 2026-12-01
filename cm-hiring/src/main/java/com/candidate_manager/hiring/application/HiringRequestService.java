@@ -5,9 +5,14 @@ import com.candidate_manager.hiring.domain.HiringRequestContent;
 import com.candidate_manager.hiring.domain.HiringRequestRepository;
 import com.candidate_manager.hiring.domain.HiringRequestState;
 import com.candidate_manager.hiring.domain.HiringRequestStatus;
+import com.candidate_manager.shared.config.messaging.publisher.EventPublisher;
+import com.candidate_manager.shared.directory.CatalogCity;
 import com.candidate_manager.shared.directory.CatalogDirectory;
 import com.candidate_manager.shared.directory.EmployerCard;
 import com.candidate_manager.shared.directory.EmployerDirectory;
+import com.candidate_manager.shared.event.HiringRequestClosedEvent;
+import com.candidate_manager.shared.event.HiringRequestCriteria;
+import com.candidate_manager.shared.event.HiringRequestPublishedEvent;
 import com.candidate_manager.shared.profile.WorkMode;
 import com.candidate_manager.shared.web.InvalidFieldsException;
 import com.candidate_manager.shared.web.InvalidFieldsException.FieldError;
@@ -27,6 +32,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -44,6 +50,7 @@ public class HiringRequestService {
     private final CatalogDirectory catalogDirectory;
     private final EmployerDirectory employerDirectory;
     private final Clock businessClock;
+    private final EventPublisher eventPublisher;
 
     @Transactional
     public HiringRequestDetails createDraft(UUID recruiterUserId, HiringRequestChange change) {
@@ -101,7 +108,9 @@ public class HiringRequestService {
         request.requireDraft("The hiring request is already published");
         requireReadyToPublish(request, recruiterUserId);
         request.publish(today(), Instant.now());
-        HiringRequestDetails published = hiringRequestMapper.toDetails(hiringRequestRepository.saveAndFlush(request), today());
+        HiringRequest publishedRequest = hiringRequestRepository.saveAndFlush(request);
+        eventPublisher.publish(new HiringRequestPublishedEvent(UUID.randomUUID(), Instant.now(), criteriaOf(publishedRequest)));
+        HiringRequestDetails published = hiringRequestMapper.toDetails(publishedRequest, today());
         log.info("Published hiring request {} until {}", hiringRequestId, published.openUntil());
         return published;
     }
@@ -110,8 +119,10 @@ public class HiringRequestService {
     public HiringRequestDetails close(UUID recruiterUserId, UUID hiringRequestId, long expectedVersion) {
         HiringRequest request = findOwnedInVersion(recruiterUserId, hiringRequestId, expectedVersion);
         request.close(Instant.now());
+        HiringRequest closedRequest = hiringRequestRepository.saveAndFlush(request);
+        eventPublisher.publish(new HiringRequestClosedEvent(UUID.randomUUID(), Instant.now(), criteriaOf(closedRequest)));
         log.info("Closed hiring request {}", hiringRequestId);
-        return hiringRequestMapper.toDetails(hiringRequestRepository.saveAndFlush(request), today());
+        return hiringRequestMapper.toDetails(closedRequest, today());
     }
 
     @Transactional
@@ -121,6 +132,25 @@ public class HiringRequestService {
                 new HiringRequest(recruiterUserId, original.content(), Instant.now()));
         log.info("Duplicated hiring request {} as draft {}", hiringRequestId, copy.getId());
         return hiringRequestMapper.toDetails(copy, today());
+    }
+
+    private HiringRequestCriteria criteriaOf(HiringRequest request) {
+        Optional<CatalogCity> city = request.getWorkMode() == WorkMode.REMOTE
+                ? Optional.empty()
+                : Optional.ofNullable(request.getCityId()).flatMap(catalogDirectory::findCity);
+        return new HiringRequestCriteria(
+                request.getId(),
+                request.getRecruiterUserId(),
+                Set.copyOf(request.getSkillIds()),
+                request.getWorkMode(),
+                city.map(CatalogCity::latitude).orElse(null),
+                city.map(CatalogCity::longitude).orElse(null),
+                request.getWorkMode() == WorkMode.REMOTE ? null : request.getRadiusKm(),
+                request.getMinEducationLevel(),
+                Set.copyOf(request.getFieldOfStudyCodes()),
+                request.getMinExperience(),
+                request.getPublishedAt(),
+                request.getOpenUntil());
     }
 
     private HiringRequest findOwned(UUID recruiterUserId, UUID hiringRequestId) {

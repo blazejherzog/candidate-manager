@@ -6,7 +6,9 @@ import com.candidate_manager.employer.domain.EmployerDetails;
 import com.candidate_manager.hiring.application.HiringRequestChange;
 import com.candidate_manager.hiring.application.HiringRequestDetails;
 import com.candidate_manager.hiring.application.HiringRequestService;
+import com.candidate_manager.shared.config.messaging.outbox.OutboxRelay;
 import com.candidate_manager.shared.profile.WorkMode;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +30,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import static com.candidate_manager.messaging.OutboxRelayTestSupport.relayAllPendingEvents;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -48,6 +51,14 @@ class HiringRequestConcurrencyIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private OutboxRelay outboxRelay;
+
+    @AfterEach
+    void relayEventsSoThatOutboxStaysEmpty() {
+        relayAllPendingEvents(outboxRelay);
+    }
 
     @Autowired
     private TransactionTemplate transactionTemplate;

@@ -3,7 +3,10 @@ package com.candidate_manager.candidate.application;
 import com.candidate_manager.candidate.domain.Candidate;
 import com.candidate_manager.candidate.domain.CandidateDetails;
 import com.candidate_manager.candidate.domain.CandidateRepository;
+import com.candidate_manager.shared.config.messaging.publisher.EventPublisher;
+import com.candidate_manager.shared.directory.CatalogCity;
 import com.candidate_manager.shared.directory.CatalogDirectory;
+import com.candidate_manager.shared.event.CandidateProfileChangedEvent;
 import com.candidate_manager.shared.directory.CatalogSkill;
 import com.candidate_manager.shared.profile.WorkMode;
 import com.candidate_manager.shared.web.InvalidFieldsException;
@@ -20,6 +23,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -33,6 +37,7 @@ public class CandidateProfileService {
     private final CandidateRepository candidateRepository;
     private final CatalogDirectory catalogDirectory;
     private final CandidateProfileMapper candidateProfileMapper;
+    private final EventPublisher eventPublisher;
 
     @Transactional
     public void createProfile(UUID userId, String email, String firstName, String lastName) {
@@ -52,7 +57,9 @@ public class CandidateProfileService {
             throw new ObjectOptimisticLockingFailureException(Candidate.class, candidate.getId());
         }
         candidate.updateDetails(validatedDetails(change), Instant.now());
-        CandidateProfile updatedProfile = candidateProfileMapper.toProfile(candidateRepository.saveAndFlush(candidate));
+        Candidate savedCandidate = candidateRepository.saveAndFlush(candidate);
+        eventPublisher.publish(profileChangedEventOf(savedCandidate));
+        CandidateProfile updatedProfile = candidateProfileMapper.toProfile(savedCandidate);
         log.info("Updated candidate profile {} to version {}", updatedProfile.id(), updatedProfile.version());
         return updatedProfile;
     }
@@ -92,6 +99,24 @@ public class CandidateProfileService {
                 change.educationLevel(),
                 change.fieldOfStudyCode(),
                 change.experience());
+    }
+
+    private CandidateProfileChangedEvent profileChangedEventOf(Candidate candidate) {
+        Optional<CatalogCity> city = Optional.ofNullable(candidate.getCityId()).flatMap(catalogDirectory::findCity);
+        return new CandidateProfileChangedEvent(
+                UUID.randomUUID(),
+                Instant.now(),
+                candidate.getId(),
+                candidate.getVersion(),
+                candidate.isComplete(),
+                city.map(CatalogCity::latitude).orElse(null),
+                city.map(CatalogCity::longitude).orElse(null),
+                candidate.isWillingToRelocate(),
+                Set.copyOf(candidate.getWorkModes()),
+                Set.copyOf(candidate.getSkillIds()),
+                candidate.getEducationLevel(),
+                candidate.getFieldOfStudyCode(),
+                candidate.getExperience());
     }
 
     private Candidate findCandidate(UUID userId) {

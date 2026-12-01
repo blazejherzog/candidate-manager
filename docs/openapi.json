@@ -394,6 +394,19 @@
         },
         "type" : "object"
       },
+      "MatchSummary" : {
+        "properties" : {
+          "hiringRequestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "matchedCandidates" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ProblemDetail" : {
         "properties" : {
           "detail" : {
@@ -1394,6 +1407,51 @@
           }
         },
         "tags" : [ "hiring-request-controller" ]
+      }
+    },
+    "/api/matching/hiring-requests/summary" : {
+      "get" : {
+        "operationId" : "summarize",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "hiringRequestIds",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MatchSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "match-summary-controller" ]
       }
     }
   },

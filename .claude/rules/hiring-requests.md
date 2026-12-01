@@ -24,5 +24,6 @@ paths:
 - Owner is the JWT `sub` (`recruiter_user_id`); another recruiter gets 404, a candidate 403.
 - Every change, publication, closing and deletion sends the `version` the client saw; another version answers 409, and
   `@Version` resolves overlapping transactions (a publication and a change of the same draft: one wins).
-- No event is published yet: `HiringRequestPublishedEvent` comes with its first consumer (matching), because an event
-  without a consumer would block the outbox.
+- Publishing and closing publish `HiringRequestPublishedEvent` / `HiringRequestClosedEvent` (`cm.hiring`) in the same
+  transaction, with `HiringRequestCriteria`: everything matching needs, including the city's coordinates (none for
+  remote work).

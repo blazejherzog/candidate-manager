@@ -54,7 +54,8 @@ class OpenApiContractIntegrationTest {
             "DELETE /api/hiring-requests/{id}",
             "POST /api/hiring-requests/{id}/publish",
             "POST /api/hiring-requests/{id}/close",
-            "POST /api/hiring-requests/{id}/duplicate");
+            "POST /api/hiring-requests/{id}/duplicate",
+            "GET /api/matching/hiring-requests/summary");
 
     @Autowired
     private MockMvc mockMvc;

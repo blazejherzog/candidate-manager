@@ -48,9 +48,10 @@ Single deployable artifact (`cm-app`), split into Maven modules by domain:
 | `cm-catalog` | Catalogs (skills, cities, fields of study) and their suggestions |
 | `cm-employer` | Employer profile (company data of a recruiter) |
 | `cm-hiring` | Hiring requests: drafts, publication for 60 days, closing |
+| `cm-matching` | Matching candidates with open hiring requests from their events |
 
-Planned modules, created in the stage that needs them: `cm-matching` (matching and the match lifecycle with its
-history), `cm-notification` (in-app notifications), `cm-integration` (AI skill normalization, Microsoft Graph).
+Planned modules, created in the stage that needs them: `cm-notification` (in-app notifications), `cm-integration`
+(AI skill normalization, Microsoft Graph). The match lifecycle (double opt-in) extends `cm-matching`.
 
 Rules:
 - No splitting into microservices. Module boundaries are package and Maven dependency boundaries.
@@ -85,6 +86,7 @@ Loaded when working on matching files (`paths` in each file):
 - `catalog.md`: `cm-catalog` sources and their import, search normalization, ranking and performance guards.
 - `employers.md`: `cm-employer` profile created from registration, completeness needed for publishing.
 - `hiring-requests.md`: `cm-hiring` lifecycle, publishing rules, derived expiration, ownership.
+- `matching.md`: `cm-matching` copies fed by events, the matching query, ordering, the matching lock.
 - `frontend-contract.md`: browser login with PKCE, CORS, OpenAPI description and its committed snapshot.
 
 A new domain module gets its own rule file scoped to its paths.

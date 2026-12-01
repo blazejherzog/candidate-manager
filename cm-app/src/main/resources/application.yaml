@@ -64,6 +64,21 @@ rabbitmq:
       exchange: cm.auth
       routing-key: auth.recruiter-registered
       durable: true
+    - name: cm-matching.candidate-profile-changed
+      exchange: cm.candidate
+      routing-key: candidate.profile-changed
+      durable: true
+    - name: cm-matching.hiring-request-published
+      exchange: cm.hiring
+      routing-key: hiring.request-published
+      durable: true
+    - name: cm-matching.hiring-request-closed
+      exchange: cm.hiring
+      routing-key: hiring.request-closed
+      durable: true
+
+matching:
+  skill-threshold-percent: 60
 
 registration:
   cleanup:
