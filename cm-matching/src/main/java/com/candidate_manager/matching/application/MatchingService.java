@@ -3,6 +3,7 @@ package com.candidate_manager.matching.application;
 import com.candidate_manager.matching.infrastructure.CandidateMatchRepository;
 import com.candidate_manager.matching.infrastructure.MatchingLock;
 import com.candidate_manager.matching.infrastructure.MatchingProjectionRepository;
+import com.candidate_manager.matching.infrastructure.MatchingProjectionRepository.MergedSkillOwners;
 import com.candidate_manager.matching.infrastructure.NewMatch;
 import com.candidate_manager.shared.config.messaging.publisher.EventPublisher;
 import com.candidate_manager.shared.directory.EmployerCard;
@@ -11,6 +12,7 @@ import com.candidate_manager.shared.event.CandidateProfileChangedEvent;
 import com.candidate_manager.shared.event.HiringRequestClosedEvent;
 import com.candidate_manager.shared.event.HiringRequestPublishedEvent;
 import com.candidate_manager.shared.event.MatchProposedEvent;
+import com.candidate_manager.shared.event.SkillMergedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +65,22 @@ public class MatchingService {
                 matchingProperties.skillThresholdPercent(), LocalDate.now(businessClock), Instant.now());
         announce(matches);
         log.info("Matched hiring request {} to {} candidates", event.criteria().hiringRequestId(), matches.size());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void onSkillMerged(SkillMergedEvent event) {
+        matchingLock.acquireForCurrentTransaction();
+        MergedSkillOwners owners = projectionRepository.replaceMergedSkill(event.customSkillId(), event.catalogSkillId());
+        LocalDate today = LocalDate.now(businessClock);
+        int threshold = matchingProperties.skillThresholdPercent();
+        List<NewMatch> matches = new ArrayList<>();
+        owners.candidateIds().forEach(candidateId ->
+                matches.addAll(candidateMatchRepository.matchRequestsToCandidate(candidateId, threshold, today, Instant.now())));
+        owners.hiringRequestIds().forEach(hiringRequestId ->
+                matches.addAll(candidateMatchRepository.matchCandidatesToRequest(hiringRequestId, threshold, today, Instant.now())));
+        announce(matches);
+        log.info("Merged skill {} into {}: {} candidates, {} hiring requests, {} new matches", event.customSkillId(),
+                event.catalogSkillId(), owners.candidateIds().size(), owners.hiringRequestIds().size(), matches.size());
     }
 
     private void announce(List<NewMatch> matches) {

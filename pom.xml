@@ -21,6 +21,7 @@
 		<module>cm-hiring</module>
 		<module>cm-matching</module>
 		<module>cm-notification</module>
+		<module>cm-integration</module>
 		<module>cm-app</module>
 	</modules>
 
@@ -71,6 +72,16 @@
 				<groupId>com.candidate-manager</groupId>
 				<artifactId>cm-notification</artifactId>
 				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.candidate-manager</groupId>
+				<artifactId>cm-integration</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.anthropic</groupId>
+				<artifactId>anthropic-java</artifactId>
+				<version>3.3.0</version>
 			</dependency>
 			<dependency>
 				<groupId>org.springdoc</groupId>

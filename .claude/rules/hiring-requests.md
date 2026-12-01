@@ -19,7 +19,8 @@ paths:
   today, so it changes exactly at midnight without a scheduler. Anything acting on open requests (matching) uses the same
   condition. `GET /api/hiring-requests?state=` filters by `DRAFT`, `OPEN`, `EXPIRED` or `CLOSED`.
 - Skills: at most 20 after resolution, picked (`skillIds`) or typed (`customSkills`, resolved through
-  `CatalogDirectory.resolveCustomSkill` exactly like candidate skills, so matching compares the same ids). Radius is
+  `CatalogDirectory.resolveCustomSkill` exactly like candidate skills, so matching compares the same ids). A skill
+  merge replaces the custom id in every request, published ones included: the meaning stays the same. Radius is
   one of 10, 25, 50, 100, 200 km. Fields of study (any of them is enough) require a minimum education level.
 - Owner is the JWT `sub` (`recruiter_user_id`); another recruiter gets 404, a candidate 403.
 - Every change, publication, closing and deletion sends the `version` the client saw; another version answers 409, and

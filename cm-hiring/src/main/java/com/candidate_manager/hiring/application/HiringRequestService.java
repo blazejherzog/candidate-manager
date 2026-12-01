@@ -8,6 +8,7 @@ import com.candidate_manager.hiring.domain.HiringRequestStatus;
 import com.candidate_manager.shared.config.messaging.publisher.EventPublisher;
 import com.candidate_manager.shared.directory.CatalogCity;
 import com.candidate_manager.shared.directory.CatalogDirectory;
+import com.candidate_manager.shared.directory.CatalogSkill;
 import com.candidate_manager.shared.directory.EmployerCard;
 import com.candidate_manager.shared.directory.EmployerDirectory;
 import com.candidate_manager.shared.event.HiringRequestClosedEvent;
@@ -32,6 +33,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -211,11 +214,13 @@ public class HiringRequestService {
                 errors.add(new FieldError("fieldOfStudyCodes", "contains unknown fields of study"));
             }
         }
-        if (catalogDirectory.findSkills(change.skillIds()).size() != change.skillIds().size()) {
+        Map<UUID, CatalogSkill> chosenSkills = catalogDirectory.findSkills(change.skillIds());
+        if (chosenSkills.size() != change.skillIds().size()) {
             errors.add(new FieldError("skillIds", "contains unknown skills"));
         }
-        Set<UUID> skillIds = new LinkedHashSet<>(change.skillIds());
-        change.customSkills().forEach(label -> skillIds.add(catalogDirectory.resolveCustomSkill(label).id()));
+        Set<UUID> skillIds = new LinkedHashSet<>();
+        change.skillIds().stream().map(chosenSkills::get).filter(Objects::nonNull).map(CatalogSkill::currentId).forEach(skillIds::add);
+        change.customSkills().forEach(label -> skillIds.add(catalogDirectory.resolveCustomSkill(label).currentId()));
         if (skillIds.size() > MAX_SKILLS) {
             errors.add(new FieldError("customSkills", "at most %d skills in total".formatted(MAX_SKILLS)));
         }

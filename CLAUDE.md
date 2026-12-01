@@ -50,8 +50,9 @@ Single deployable artifact (`cm-app`), split into Maven modules by domain:
 | `cm-hiring` | Hiring requests: drafts, publication for 60 days, closing |
 | `cm-matching` | Matching candidates with open hiring requests from their events; match lifecycle (double opt-in) |
 | `cm-notification` | In-app notifications created from match events |
+| `cm-integration` | External services: AI skill normalization (Claude); Microsoft Graph later |
 
-Planned modules, created in the stage that needs them: `cm-integration` (AI skill normalization, Microsoft Graph).
+`cm-integration` implements ports from `com.candidate_manager.shared.integration` and depends only on `cm-shared`.
 
 Rules:
 - No splitting into microservices. Module boundaries are package and Maven dependency boundaries.
@@ -88,6 +89,7 @@ Loaded when working on matching files (`paths` in each file):
 - `hiring-requests.md`: `cm-hiring` lifecycle, publishing rules, derived expiration, ownership.
 - `matching.md`: `cm-matching` copies fed by events, the matching query, ordering, the matching lock, lifecycle and privacy.
 - `notifications.md`: `cm-notification` sources, stored data and API.
+- `skill-normalization.md`: AI normalization of custom skills, claiming, merge events and the evaluation test.
 - `frontend-contract.md`: browser login with PKCE, CORS, OpenAPI description and its committed snapshot.
 
 A new domain module gets its own rule file scoped to its paths.

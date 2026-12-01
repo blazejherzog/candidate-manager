@@ -26,7 +26,8 @@ paths:
   characters, with a letter or digit). `CatalogDirectory.resolveCustomSkill` maps a custom entry to a catalog skill
   whose label matches it exactly after normalization, otherwise to a shared unverified skill keyed by
   `skill.custom_search_label`, created with `INSERT ... ON CONFLICT DO NOTHING` and read back, so concurrent
-  candidates typing the same new skill share one row. Unverified skills are never suggested. At most 50 skills after
+  candidates typing the same new skill share one row. Unverified skills are never suggested; AI normalization later
+  merges, promotes or rejects them (`skill-normalization.md`), and a merge replaces the id in profiles. At most 50 skills after
   resolution; the limit spans rows, so the request and the service enforce it, not the database.
 - Every profile save publishes `CandidateProfileChangedEvent` (`cm.candidate`) in the same transaction, with the
   saved `version` and the city's coordinates, so matching can ignore outdated events.

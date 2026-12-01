@@ -8,7 +8,8 @@ paths:
 # Matching (`cm-matching`)
 
 - Triggers, through the outbox: `CandidateProfileChangedEvent` (every profile save, `cm.candidate`),
-  `HiringRequestPublishedEvent` and `HiringRequestClosedEvent` (`cm.hiring`). Each carries the full state matching
+  `HiringRequestPublishedEvent` and `HiringRequestClosedEvent` (`cm.hiring`), `SkillMergedEvent` (`cm.catalog`: swap
+  the custom id for the catalog id in both copies, recompute `required_skill_count`, rematch every owner). Each carries the full state matching
   needs (coordinates included), so `cm-matching` never reads other modules' tables.
 - `cm-matching` keeps its own copy (`matching_candidate`, `matching_request` and their skills) and matches with one
   `INSERT ... SELECT` per event: a candidate against open requests, or a request against candidates. Only rows sharing

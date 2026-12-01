@@ -110,7 +110,8 @@ class CandidateProfileConcurrencyIntegrationTest {
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
             Future<CandidateProfile> update = transactionTemplate.execute(transactionCreatingSameSkill -> {
                 jdbcTemplate.update("""
-                        INSERT INTO skill (id, preferred_label, skill_type, custom_search_label) VALUES (?, ?, 'SKILL', ?)
+                        INSERT INTO skill (id, preferred_label, skill_type, custom_search_label, normalization_status)
+                        VALUES (?, ?, 'SKILL', ?, 'PENDING')
                         """, concurrentlyCreatedSkillId, customSkill, SearchText.normalize(customSkill));
                 Future<CandidateProfile> pendingUpdate = executor.submit(() -> candidateProfileService.updateProfile(userId,
                         new CandidateProfileChange("Jan", "Kowalski", null, null, false, Set.of(), Set.of(),

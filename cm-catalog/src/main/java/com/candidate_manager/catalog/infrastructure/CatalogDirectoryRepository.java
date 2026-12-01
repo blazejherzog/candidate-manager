@@ -19,8 +19,15 @@ import java.util.UUID;
 public class CatalogDirectoryRepository {
 
     private static final String CUSTOM_SKILL_TYPE = "SKILL";
+    private static final String SKILL_COLUMNS = "id, preferred_label, esco_uri, normalization_status, merged_into_skill_id";
+    private static final String PROMOTED = "PROMOTED";
+    private static final String PENDING = "PENDING";
     private static final RowMapper<CatalogSkill> SKILL = (row, rowNumber) -> new CatalogSkill(
-            row.getObject("id", UUID.class), row.getString("preferred_label"), row.getString("esco_uri") != null);
+            row.getObject("id", UUID.class),
+            row.getString("preferred_label"),
+            row.getString("esco_uri") != null || PROMOTED.equals(row.getString("normalization_status")),
+            PENDING.equals(row.getString("normalization_status")),
+            row.getObject("merged_into_skill_id", UUID.class));
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
@@ -28,13 +35,14 @@ public class CatalogDirectoryRepository {
         if (skillIds.isEmpty()) {
             return List.of();
         }
-        return jdbcTemplate.query("SELECT id, preferred_label, esco_uri FROM skill WHERE id IN (:ids)",
+        return jdbcTemplate.query("SELECT " + SKILL_COLUMNS + " FROM skill WHERE id IN (:ids)",
                 new MapSqlParameterSource("ids", skillIds), SKILL);
     }
 
     public Optional<CatalogSkill> findCatalogSkillLabelled(String searchLabel) {
         return jdbcTemplate.query("""
-                        SELECT skill.id, skill.preferred_label, skill.esco_uri
+                        SELECT skill.id, skill.preferred_label, skill.esco_uri, skill.normalization_status,
+                               skill.merged_into_skill_id
                         FROM skill_alias
                         JOIN skill ON skill.id = skill_alias.skill_id
                         WHERE skill_alias.search_label COLLATE "C" = :searchLabel
@@ -51,12 +59,12 @@ public class CatalogDirectoryRepository {
                 .addValue("skillType", CUSTOM_SKILL_TYPE)
                 .addValue("searchLabel", searchLabel);
         jdbcTemplate.update("""
-                INSERT INTO skill (id, preferred_label, skill_type, custom_search_label)
-                VALUES (:id, :label, :skillType, :searchLabel)
+                INSERT INTO skill (id, preferred_label, skill_type, custom_search_label, normalization_status)
+                VALUES (:id, :label, :skillType, :searchLabel, 'PENDING')
                 ON CONFLICT (custom_search_label) DO NOTHING
                 """, parameters);
         return jdbcTemplate.queryForObject(
-                "SELECT id, preferred_label, esco_uri FROM skill WHERE custom_search_label = :searchLabel", parameters, SKILL);
+                "SELECT " + SKILL_COLUMNS + " FROM skill WHERE custom_search_label = :searchLabel", parameters, SKILL);
     }
 
     public Optional<CatalogCity> findCity(long cityId) {

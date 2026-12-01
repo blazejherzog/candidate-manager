@@ -72,7 +72,7 @@ class HiringRequestMapper {
     private List<RequestSkill> skillsOf(HiringRequest request) {
         return catalogDirectory.findSkills(request.getSkillIds()).values().stream()
                 .sorted(Comparator.comparing(CatalogSkill::label, POLISH_ORDER))
-                .map(skill -> new RequestSkill(skill.id(), skill.label(), skill.verified()))
+                .map(skill -> new RequestSkill(skill.id(), skill.label(), skill.verified(), skill.reviewPending()))
                 .toList();
     }
 

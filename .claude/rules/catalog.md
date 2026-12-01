@@ -34,5 +34,7 @@ paths:
   label, through a range condition on a `COLLATE "C"` index (a `LIKE` prefix with a bound parameter cannot use a
   btree index under a generic plan); keyword at most 100 characters, at most 20 suggestions, 3 s transaction
   timeout answering 503.
+- Custom skills typed by users are normalized asynchronously by AI (`skill-normalization.md`); promoted ones are
+  suggested like ESCO skills, merged ones resolve to their catalog skill.
 - `GET /api/catalog/fields-of-study` returns detailed ISCED-F fields grouped by broad field, without the
   generic, unknown and "not further defined" codes.

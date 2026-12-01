@@ -23,6 +23,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -80,8 +81,9 @@ public class CandidateProfileService {
         if (chosenSkills.size() != change.skillIds().size()) {
             fieldErrors.add(fieldError("skillIds", "contains unknown skills"));
         }
-        Set<UUID> skillIds = new LinkedHashSet<>(change.skillIds());
-        change.customSkills().forEach(label -> skillIds.add(catalogDirectory.resolveCustomSkill(label).id()));
+        Set<UUID> skillIds = new LinkedHashSet<>();
+        change.skillIds().stream().map(chosenSkills::get).filter(Objects::nonNull).map(CatalogSkill::currentId).forEach(skillIds::add);
+        change.customSkills().forEach(label -> skillIds.add(catalogDirectory.resolveCustomSkill(label).currentId()));
         if (skillIds.size() > MAX_SKILLS) {
             fieldErrors.add(fieldError("customSkills", "at most %d skills in total".formatted(MAX_SKILLS)));
         }

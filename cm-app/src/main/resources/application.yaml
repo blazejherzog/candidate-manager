@@ -88,9 +88,34 @@ rabbitmq:
       exchange: cm.matching
       routing-key: matching.recruiter-responded
       durable: true
+    - name: cm-candidate.skill-merged
+      exchange: cm.catalog
+      routing-key: catalog.skill-merged
+      durable: true
+    - name: cm-hiring.skill-merged
+      exchange: cm.catalog
+      routing-key: catalog.skill-merged
+      durable: true
+    - name: cm-matching.skill-merged
+      exchange: cm.catalog
+      routing-key: catalog.skill-merged
+      durable: true
 
 matching:
   skill-threshold-percent: 60
+
+skill-normalization:
+  enabled: true
+  fixed-delay: PT1M
+  batch-size: 10
+  max-attempts: 5
+  claim-duration: PT5M
+  max-candidates: 40
+  suggestions-per-phrase: 10
+
+anthropic:
+  api-key: ${ANTHROPIC_API_KEY:}
+  skill-normalization-model: claude-haiku-5-5
 
 registration:
   cleanup:

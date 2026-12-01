@@ -14,3 +14,7 @@ registration:
 messaging:
   retention:
     enabled: false
+
+skill-normalization:
+  enabled: false
+  batch-size: 500

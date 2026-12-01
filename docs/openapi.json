@@ -797,6 +797,9 @@
           "label" : {
             "type" : "string"
           },
+          "reviewPending" : {
+            "type" : "boolean"
+          },
           "verified" : {
             "type" : "boolean"
           }
@@ -946,6 +949,9 @@
           },
           "label" : {
             "type" : "string"
+          },
+          "reviewPending" : {
+            "type" : "boolean"
           },
           "verified" : {
             "type" : "boolean"

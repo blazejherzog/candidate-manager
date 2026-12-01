@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 @Repository
@@ -75,6 +76,39 @@ public class MatchingProjectionRepository {
         jdbcTemplate.update(requestUpsert("ON CONFLICT (hiring_request_id) DO UPDATE SET closed = TRUE"),
                 requestParameters(criteria, true));
         insertSkills("matching_request_skill", "hiring_request_id", criteria.hiringRequestId(), criteria.skillIds());
+    }
+
+    public MergedSkillOwners replaceMergedSkill(UUID customSkillId, UUID catalogSkillId) {
+        MapSqlParameterSource parameters = new MapSqlParameterSource()
+                .addValue("customSkillId", customSkillId)
+                .addValue("catalogSkillId", catalogSkillId);
+        List<UUID> candidateIds = jdbcTemplate.queryForList(
+                "SELECT candidate_id FROM matching_candidate_skill WHERE skill_id = :customSkillId", parameters, UUID.class);
+        List<UUID> hiringRequestIds = jdbcTemplate.queryForList(
+                "SELECT hiring_request_id FROM matching_request_skill WHERE skill_id = :customSkillId", parameters, UUID.class);
+        jdbcTemplate.update("""
+                INSERT INTO matching_candidate_skill (candidate_id, skill_id)
+                SELECT candidate_id, :catalogSkillId FROM matching_candidate_skill WHERE skill_id = :customSkillId
+                ON CONFLICT DO NOTHING
+                """, parameters);
+        jdbcTemplate.update("DELETE FROM matching_candidate_skill WHERE skill_id = :customSkillId", parameters);
+        jdbcTemplate.update("""
+                INSERT INTO matching_request_skill (hiring_request_id, skill_id)
+                SELECT hiring_request_id, :catalogSkillId FROM matching_request_skill WHERE skill_id = :customSkillId
+                ON CONFLICT DO NOTHING
+                """, parameters);
+        jdbcTemplate.update("DELETE FROM matching_request_skill WHERE skill_id = :customSkillId", parameters);
+        if (!hiringRequestIds.isEmpty()) {
+            jdbcTemplate.update("""
+                    UPDATE matching_request SET required_skill_count = (
+                        SELECT count(*) FROM matching_request_skill WHERE matching_request_skill.hiring_request_id = matching_request.hiring_request_id)
+                    WHERE hiring_request_id IN (:hiringRequestIds)
+                    """, new MapSqlParameterSource("hiringRequestIds", hiringRequestIds));
+        }
+        return new MergedSkillOwners(candidateIds, hiringRequestIds);
+    }
+
+    public record MergedSkillOwners(List<UUID> candidateIds, List<UUID> hiringRequestIds) {
     }
 
     private void insertSkills(String table, String ownerColumn, UUID ownerId, Collection<UUID> skillIds) {

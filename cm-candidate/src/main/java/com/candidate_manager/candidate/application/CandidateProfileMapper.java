@@ -50,7 +50,7 @@ class CandidateProfileMapper {
     private List<ProfileSkill> skillsOf(Candidate candidate) {
         return catalogDirectory.findSkills(candidate.getSkillIds()).values().stream()
                 .sorted(Comparator.comparing(CatalogSkill::label, POLISH_ORDER))
-                .map(skill -> new ProfileSkill(skill.id(), skill.label(), skill.verified()))
+                .map(skill -> new ProfileSkill(skill.id(), skill.label(), skill.verified(), skill.reviewPending()))
                 .toList();
     }
 
