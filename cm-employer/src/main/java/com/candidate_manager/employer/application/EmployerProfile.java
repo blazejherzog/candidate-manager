@@ -13,7 +13,10 @@ public record EmployerProfile(
         String companyDescription,
         String website,
         EmployerCity city,
+        String nip,
         boolean complete,
+        boolean canPublishHiringRequests,
+        EmployerVerification verification,
         Instant createdAt,
         Instant updatedAt,
         long version) {

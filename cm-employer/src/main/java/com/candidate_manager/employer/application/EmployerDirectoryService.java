@@ -35,9 +35,10 @@ class EmployerDirectoryService implements EmployerDirectory {
         return new EmployerCard(
                 employer.getId(),
                 employer.getUserId(),
-                employer.getCompanyName(),
+                employer.displayedCompanyName(),
                 employer.getCompanyDescription(),
                 employer.getWebsite(),
-                employer.getCityId());
+                employer.getCityId(),
+                employer.canPublishHiringRequests());
     }
 }

@@ -11,7 +11,8 @@ their calendar.
   skills, optionally education (level and field of study) and total professional experience as a range
   (`NONE`, `LESS_THAN_ONE_YEAR`, `ONE_TO_THREE_YEARS`, `THREE_TO_FIVE_YEARS`, `FIVE_TO_TEN_YEARS`, `MORE_THAN_TEN_YEARS`).
   Skills have no level: verifying the level is the job of the interview.
-- Employer profile: company data shown to candidates in notifications.
+- Employer profile: company data shown to candidates in notifications. An administrator verifies the company (NIP,
+  public VAT register) before the recruiter may publish hiring requests.
 - Hiring request: position name, skills, work mode, city and radius in km (not needed for `REMOTE`), optionally minimum
   education level, fields of study (any of them) and minimum experience. Open for 60 days after publication.
 - Skills, cities and fields of study come from catalogs: skills from ESCO (Polish labels and synonyms), cities of Poland
@@ -97,7 +98,8 @@ Loaded when working on matching files (`paths` in each file):
 A new domain module gets its own rule file scoped to its paths.
 
 ## Known technical debt
-- Anyone can register as `RECRUITER` (no email verification or approval).
+- Recruiter e-mail ownership is not verified (no outgoing e-mail yet); the administrator's employer verification
+  is the only check.
 - Registration endpoints have no rate limiting (they are now called from the browser).
 - Keycloak realm in the repo is for local development: production needs exact `cm-web` redirect URIs, disabled direct
   access grants and its own client secret.

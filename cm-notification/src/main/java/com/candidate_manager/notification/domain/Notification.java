@@ -32,13 +32,13 @@ public class Notification {
     @Column(nullable = false)
     private NotificationType type;
 
-    @Column(name = "match_id", nullable = false)
+    @Column(name = "match_id")
     private UUID matchId;
 
-    @Column(name = "hiring_request_id", nullable = false)
+    @Column(name = "hiring_request_id")
     private UUID hiringRequestId;
 
-    @Column(name = "position_name", nullable = false)
+    @Column(name = "position_name")
     private String positionName;
 
     @Column(name = "company_name")

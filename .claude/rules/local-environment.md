@@ -22,6 +22,9 @@ paths:
   (secret manager); the realm there is not imported from this file. Without it the application does not start.
   Keep the empty default in `${KEYCLOAK_CLIENT_SECRET:}`: an unresolved placeholder would be bound as literal
   text and pass `@NotBlank`, so a missing secret would only show up as 502 on the first registration.
+- The realm file also creates the local administrator `cm-admin` (password `Admin-local-dev-1`, local only, like the
+  client secret). An existing local realm does not get the `ADMIN` role and user from a changed file: delete the realm
+  or the `keycloak_pgdata` volume once. Production administrators are created in the Keycloak admin console.
 - Swagger UI: http://localhost:8080/swagger-ui.html ("Authorize" logs in through `cm-web` with PKCE). The frontend dev
   server is expected on http://localhost:5173.
 - Register and log in (local only; `cm-web` allows the password grant for curl):

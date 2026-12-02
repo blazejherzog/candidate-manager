@@ -100,6 +100,10 @@ rabbitmq:
       exchange: cm.catalog
       routing-key: catalog.skill-merged
       durable: true
+    - name: cm-notification.employer-verification-decided
+      exchange: cm.employer
+      routing-key: employer.verification-decided
+      durable: true
     - name: cm-notification.meeting-proposed
       exchange: cm.meeting
       routing-key: meeting.proposed
@@ -140,6 +144,9 @@ meeting:
     batch-size: 10
     max-attempts: 10
     claim-duration: PT2M
+
+company-registry:
+  url: https://wl-api.mf.gov.pl
 
 microsoft:
   client-id: ${MICROSOFT_CLIENT_ID:}

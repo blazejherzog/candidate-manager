@@ -4,6 +4,7 @@ import com.candidate_manager.notification.application.NotificationService;
 import com.candidate_manager.notification.domain.NotificationType;
 import com.candidate_manager.shared.config.messaging.consumer.IdempotentConsumer;
 import com.candidate_manager.shared.event.CandidateInterestedEvent;
+import com.candidate_manager.shared.event.EmployerVerificationDecidedEvent;
 import com.candidate_manager.shared.event.MatchProposedEvent;
 import com.candidate_manager.shared.event.MeetingNeedsNewSlotsEvent;
 import com.candidate_manager.shared.event.MeetingProposedEvent;
@@ -25,6 +26,7 @@ class NotificationEventListeners {
     static final String MEETING_SCHEDULED_QUEUE = "cm-notification.meeting-scheduled";
     static final String MEETING_SLOT_TAKEN_QUEUE = "cm-notification.meeting-slot-taken";
     static final String MEETING_NEEDS_NEW_SLOTS_QUEUE = "cm-notification.meeting-needs-new-slots";
+    static final String EMPLOYER_VERIFICATION_DECIDED_QUEUE = "cm-notification.employer-verification-decided";
 
     private final IdempotentConsumer idempotentConsumer;
     private final NotificationService notificationService;
@@ -80,5 +82,12 @@ class NotificationEventListeners {
         idempotentConsumer.runOnce(event.eventId(), MEETING_NEEDS_NEW_SLOTS_QUEUE, () -> notificationService.notify(
                 event.eventId(), event.recruiterUserId(), NotificationType.MEETING_NEEDS_NEW_SLOTS, event.matchId(),
                 event.hiringRequestId(), event.positionName(), event.companyName()));
+    }
+
+    @RabbitListener(queues = EMPLOYER_VERIFICATION_DECIDED_QUEUE)
+    void notifyRecruiterOfVerification(EmployerVerificationDecidedEvent event) {
+        NotificationType type = event.approved() ? NotificationType.EMPLOYER_VERIFIED : NotificationType.EMPLOYER_REJECTED;
+        idempotentConsumer.runOnce(event.eventId(), EMPLOYER_VERIFICATION_DECIDED_QUEUE, () -> notificationService.notify(
+                event.eventId(), event.recruiterUserId(), type, null, null, null, event.companyName()));
     }
 }

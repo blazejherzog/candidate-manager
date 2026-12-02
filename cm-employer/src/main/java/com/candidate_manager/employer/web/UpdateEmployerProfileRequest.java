@@ -14,10 +14,12 @@ record UpdateEmployerProfileRequest(
         @Size(max = 500) String companyDescription,
         @Size(max = 255) @Pattern(regexp = WEBSITE, message = "must start with http:// or https://") String website,
         Long cityId,
+        @Pattern(regexp = NIP, message = "must have 10 digits") String nip,
         @NotNull Long version) {
 
     static final String E164_PHONE_NUMBER = "\\+[1-9][0-9]{7,14}";
     static final String WEBSITE = "https?://\\S+\\.\\S+";
+    static final String NIP = "[0-9]{10}";
 
     UpdateEmployerProfileRequest {
         firstName = strippedOrNullIfBlank(firstName);
@@ -26,10 +28,11 @@ record UpdateEmployerProfileRequest(
         companyName = strippedOrNullIfBlank(companyName);
         companyDescription = strippedOrNullIfBlank(companyDescription);
         website = strippedOrNullIfBlank(website);
+        nip = nip == null ? null : strippedOrNullIfBlank(nip.replaceAll("[\\s-]", ""));
     }
 
     EmployerDetails toDetails() {
-        return new EmployerDetails(firstName, lastName, phoneNumber, companyName, companyDescription, website, cityId);
+        return new EmployerDetails(firstName, lastName, phoneNumber, companyName, companyDescription, website, cityId, nip);
     }
 
     private static String strippedOrNullIfBlank(String value) {

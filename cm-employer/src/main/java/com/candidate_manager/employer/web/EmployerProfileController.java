@@ -6,6 +6,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,7 +34,15 @@ public class EmployerProfileController {
         return employerProfileService.updateProfile(userIdOf(recruiter), request.toDetails(), request.version());
     }
 
+    @PostMapping("/verification")
+    public EmployerProfile requestVerification(@Valid @RequestBody RequestVerificationRequest request, Principal recruiter) {
+        return employerProfileService.requestVerification(userIdOf(recruiter), request.version());
+    }
+
     private static UUID userIdOf(Principal principal) {
         return UUID.fromString(principal.getName());
+    }
+
+    record RequestVerificationRequest(@NotNull Long version) {
     }
 }

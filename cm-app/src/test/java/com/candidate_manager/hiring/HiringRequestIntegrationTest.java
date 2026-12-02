@@ -2,7 +2,7 @@ package com.candidate_manager.hiring;
 
 import com.candidate_manager.TestcontainersConfiguration;
 import com.candidate_manager.employer.application.EmployerProfileService;
-import com.candidate_manager.employer.domain.EmployerDetails;
+import com.candidate_manager.employer.EmployerTestData;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -66,6 +66,9 @@ class HiringRequestIntegrationTest {
 
     @Autowired
     private EmployerProfileService employerProfileService;
+
+    @Autowired
+    private EmployerTestData employerTestData;
 
     @Autowired
     private Clock businessClock;
@@ -348,10 +351,7 @@ class HiringRequestIntegrationTest {
     }
 
     private UUID recruiterWithCompany() {
-        UUID userId = recruiterWithoutCompany();
-        employerProfileService.updateProfile(userId,
-                new EmployerDetails("Ewa", "Zielińska", null, "Acme " + userId, null, null, null), 0);
-        return userId;
+        return employerTestData.verifiedRecruiter("Acme " + UUID.randomUUID());
     }
 
     private UUID recruiterWithoutCompany() {

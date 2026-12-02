@@ -8,7 +8,8 @@ paths:
 # Notifications (`cm-notification`)
 
 - In-app only. Created from `MatchProposedEvent` (candidate), `CandidateInterestedEvent` (recruiter),
-  `RecruiterRespondedEvent` (candidate: confirmed or declined) and the meeting events (`meetings.md`), each by an
+  `RecruiterRespondedEvent` (candidate: confirmed or declined), the meeting events (`meetings.md`) and
+  `EmployerVerificationDecidedEvent` (recruiter; no match, so match fields are empty), each by an
   idempotent consumer (`cm-notification.<event>`); `(source_event_id, recipient_user_id)` is unique as a second guard,
   because `MeetingScheduledEvent` notifies both sides.
 - A notification stores its type, recipient (JWT `sub`), match and hiring request ids and the position and company

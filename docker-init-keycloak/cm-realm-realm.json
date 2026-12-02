@@ -25,6 +25,10 @@
       {
         "name": "RECRUITER",
         "description": "Representative of a company that recruits"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Operator of the application who verifies employers; never granted by registration"
       }
     ]
   },
@@ -89,6 +93,22 @@
     }
   ],
   "users": [
+    {
+      "username": "cm-admin",
+      "enabled": true,
+      "email": "cm-admin@candidate-manager.localhost",
+      "emailVerified": true,
+      "firstName": "Local",
+      "lastName": "Administrator",
+      "realmRoles": ["ADMIN"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Admin-local-dev-1",
+          "temporary": false
+        }
+      ]
+    },
     {
       "username": "service-account-cm-backend",
       "enabled": true,

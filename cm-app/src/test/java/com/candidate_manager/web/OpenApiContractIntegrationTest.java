@@ -77,7 +77,12 @@ class OpenApiContractIntegrationTest {
             "PUT /api/recruiter/matches/{matchId}/meeting",
             "GET /api/recruiter/matches/{matchId}/meeting/free-slots",
             "GET /api/candidate/matches/{matchId}/meeting",
-            "POST /api/candidate/matches/{matchId}/meeting/choice");
+            "POST /api/candidate/matches/{matchId}/meeting/choice",
+            "POST /api/employers/me/verification",
+            "GET /api/admin/employers",
+            "GET /api/admin/employers/{employerId}",
+            "POST /api/admin/employers/{employerId}/approve",
+            "POST /api/admin/employers/{employerId}/reject");
 
     @Autowired
     private MockMvc mockMvc;

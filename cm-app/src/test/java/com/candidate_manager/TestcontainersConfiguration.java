@@ -1,6 +1,8 @@
 package com.candidate_manager;
 
 import com.candidate_manager.matching.MatchingTestData;
+import com.candidate_manager.employer.EmployerTestData;
+import com.candidate_manager.employer.ScriptedCompanyRegistry;
 import com.candidate_manager.meeting.ScriptedRecruiterCalendar;
 import com.candidate_manager.normalization.ScriptedSkillNormalizer;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -14,13 +16,19 @@ import org.testcontainers.containers.RabbitMQContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @TestConfiguration(proxyBeanMethods = false)
-@Import(MatchingTestData.class)
+@Import({MatchingTestData.class, EmployerTestData.class})
 public class TestcontainersConfiguration {
 
     @Bean
     @Primary
     ScriptedSkillNormalizer scriptedSkillNormalizer() {
         return new ScriptedSkillNormalizer();
+    }
+
+    @Bean
+    @Primary
+    ScriptedCompanyRegistry scriptedCompanyRegistry() {
+        return new ScriptedCompanyRegistry();
     }
 
     @Bean

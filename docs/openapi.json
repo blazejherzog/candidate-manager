@@ -1,6 +1,16 @@
 {
   "components" : {
     "schemas" : {
+      "ApproveEmployerRequest" : {
+        "properties" : {
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
       "CalendarAuthorizationView" : {
         "properties" : {
           "authorizationUrl" : {
@@ -261,6 +271,9 @@
       },
       "EmployerProfile" : {
         "properties" : {
+          "canPublishHiringRequests" : {
+            "type" : "boolean"
+          },
           "city" : {
             "$ref" : "#/components/schemas/EmployerCity"
           },
@@ -290,6 +303,9 @@
           "lastName" : {
             "type" : "string"
           },
+          "nip" : {
+            "type" : "string"
+          },
           "phoneNumber" : {
             "type" : "string"
           },
@@ -297,11 +313,44 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "verification" : {
+            "$ref" : "#/components/schemas/EmployerVerification"
+          },
           "version" : {
             "format" : "int64",
             "type" : "integer"
           },
           "website" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "EmployerVerification" : {
+        "properties" : {
+          "decidedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "registryName" : {
+            "type" : "string"
+          },
+          "registryResult" : {
+            "enum" : [ "FOUND", "NOT_FOUND", "UNAVAILABLE" ],
+            "type" : "string"
+          },
+          "rejectionReason" : {
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "UNVERIFIED", "PENDING", "VERIFIED", "REJECTED" ],
+            "type" : "string"
+          },
+          "verifiedCompanyName" : {
             "type" : "string"
           }
         },
@@ -825,7 +874,26 @@
             "type" : "boolean"
           },
           "type" : {
-            "enum" : [ "MATCH_PROPOSED", "CANDIDATE_INTERESTED", "RECRUITER_CONFIRMED", "RECRUITER_DECLINED", "MEETING_PROPOSED", "MEETING_SCHEDULED", "MEETING_SLOT_TAKEN", "MEETING_NEEDS_NEW_SLOTS" ],
+            "enum" : [ "MATCH_PROPOSED", "CANDIDATE_INTERESTED", "RECRUITER_CONFIRMED", "RECRUITER_DECLINED", "MEETING_PROPOSED", "MEETING_SCHEDULED", "MEETING_SLOT_TAKEN", "MEETING_NEEDS_NEW_SLOTS", "EMPLOYER_VERIFIED", "EMPLOYER_REJECTED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OtherAccountWithSameNip" : {
+        "properties" : {
+          "companyName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "employerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "UNVERIFIED", "PENDING", "VERIFIED", "REJECTED" ],
             "type" : "string"
           }
         },
@@ -1050,6 +1118,21 @@
         "required" : [ "email", "firstName", "lastName", "password", "username" ],
         "type" : "object"
       },
+      "RejectEmployerRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "reason", "version" ],
+        "type" : "object"
+      },
       "ReplaceMeetingRequest" : {
         "properties" : {
           "durationMinutes" : {
@@ -1121,6 +1204,16 @@
             "type" : "boolean"
           }
         },
+        "type" : "object"
+      },
+      "RequestVerificationRequest" : {
+        "properties" : {
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
         "type" : "object"
       },
       "SkillSuggestion" : {
@@ -1256,6 +1349,10 @@
             "minLength" : 0,
             "type" : "string"
           },
+          "nip" : {
+            "pattern" : "[0-9]{10}",
+            "type" : "string"
+          },
           "phoneNumber" : {
             "pattern" : "\\+[1-9][0-9]{7,14}",
             "type" : "string"
@@ -1272,6 +1369,143 @@
           }
         },
         "required" : [ "firstName", "lastName", "version" ],
+        "type" : "object"
+      },
+      "VerificationRequestDetails" : {
+        "properties" : {
+          "city" : {
+            "$ref" : "#/components/schemas/EmployerCity"
+          },
+          "companyDescription" : {
+            "type" : "string"
+          },
+          "companyName" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "emailDomainMatchesWebsite" : {
+            "type" : "boolean"
+          },
+          "employerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "nip" : {
+            "type" : "string"
+          },
+          "otherAccountsWithSameNip" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OtherAccountWithSameNip"
+            },
+            "type" : "array"
+          },
+          "phoneNumber" : {
+            "type" : "string"
+          },
+          "registryAddress" : {
+            "type" : "string"
+          },
+          "registryCheckedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "registryName" : {
+            "type" : "string"
+          },
+          "registryResult" : {
+            "enum" : [ "FOUND", "NOT_FOUND", "UNAVAILABLE" ],
+            "type" : "string"
+          },
+          "registryVatStatus" : {
+            "type" : "string"
+          },
+          "rejectionReason" : {
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "UNVERIFIED", "PENDING", "VERIFIED", "REJECTED" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "website" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VerificationRequestPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/VerificationRequestSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "VerificationRequestSummary" : {
+        "properties" : {
+          "companyName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "employerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "nip" : {
+            "type" : "string"
+          },
+          "registryName" : {
+            "type" : "string"
+          },
+          "registryResult" : {
+            "enum" : [ "FOUND", "NOT_FOUND", "UNAVAILABLE" ],
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "VersionRequest" : {
@@ -1303,6 +1537,196 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/admin/employers" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "PENDING",
+            "enum" : [ "UNVERIFIED", "PENDING", "VERIFIED", "REJECTED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationRequestPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "admin-employer-controller" ]
+      }
+    },
+    "/api/admin/employers/{employerId}" : {
+      "get" : {
+        "operationId" : "find_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "employerId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationRequestDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "admin-employer-controller" ]
+      }
+    },
+    "/api/admin/employers/{employerId}/approve" : {
+      "post" : {
+        "operationId" : "approve",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "employerId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApproveEmployerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationRequestDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "admin-employer-controller" ]
+      }
+    },
+    "/api/admin/employers/{employerId}/reject" : {
+      "post" : {
+        "operationId" : "reject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "employerId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RejectEmployerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationRequestDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "admin-employer-controller" ]
+      }
+    },
     "/api/auth/register/candidate" : {
       "post" : {
         "operationId" : "registerCandidate",
@@ -1846,6 +2270,44 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/UpdateEmployerProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmployerProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "employer-profile-controller" ]
+      }
+    },
+    "/api/employers/me/verification" : {
+      "post" : {
+        "operationId" : "requestVerification",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RequestVerificationRequest"
               }
             }
           },

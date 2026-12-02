@@ -140,7 +140,8 @@ class MatchLifecycleIntegrationTest {
         awaitNotification(declinedByRecruiter.candidate(), "RECRUITER_DECLINED");
         mockMvc.perform(get("/api/candidate/matches/" + declinedByRecruiter.matchId()).with(candidate(declinedByRecruiter.candidate())))
                 .andExpect(jsonPath("$.recruiter").doesNotExist());
-        assertThat(notificationTypes(declinedByCandidate.recruiter())).isEmpty();
+        assertThat(jdbcTemplate.queryForList("SELECT type FROM notification WHERE recipient_user_id = ? AND match_id = ?",
+                String.class, declinedByCandidate.recruiter(), declinedByCandidate.matchId())).isEmpty();
     }
 
     @Test

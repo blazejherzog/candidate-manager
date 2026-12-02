@@ -1,8 +1,7 @@
 package com.candidate_manager.hiring;
 
 import com.candidate_manager.TestcontainersConfiguration;
-import com.candidate_manager.employer.application.EmployerProfileService;
-import com.candidate_manager.employer.domain.EmployerDetails;
+import com.candidate_manager.employer.EmployerTestData;
 import com.candidate_manager.hiring.application.HiringRequestChange;
 import com.candidate_manager.hiring.application.HiringRequestDetails;
 import com.candidate_manager.hiring.application.HiringRequestService;
@@ -47,7 +46,7 @@ class HiringRequestConcurrencyIntegrationTest {
     private HiringRequestService hiringRequestService;
 
     @Autowired
-    private EmployerProfileService employerProfileService;
+    private EmployerTestData employerTestData;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -65,10 +64,7 @@ class HiringRequestConcurrencyIntegrationTest {
 
     @Test
     void acceptsEitherPublicationOrChangeOfTheSameDraftVersionButNotBoth() throws Exception {
-        UUID recruiterId = UUID.randomUUID();
-        employerProfileService.createProfile(recruiterId, recruiterId + "@example.com", "Ewa", "Zielińska");
-        employerProfileService.updateProfile(recruiterId,
-                new EmployerDetails("Ewa", "Zielińska", null, "Acme", null, null, null), 0);
+        UUID recruiterId = employerTestData.verifiedRecruiter("Acme");
         UUID skillId = jdbcTemplate.queryForObject("SELECT id FROM skill WHERE esco_uri IS NOT NULL ORDER BY id LIMIT 1", UUID.class);
         HiringRequestDetails draft = hiringRequestService.createDraft(recruiterId, content("Magazynier", skillId));
         CountDownLatch start = new CountDownLatch(1);

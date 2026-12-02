@@ -3,8 +3,7 @@ package com.candidate_manager.matching;
 import com.candidate_manager.candidate.application.CandidateProfile;
 import com.candidate_manager.candidate.application.CandidateProfileChange;
 import com.candidate_manager.candidate.application.CandidateProfileService;
-import com.candidate_manager.employer.application.EmployerProfileService;
-import com.candidate_manager.employer.domain.EmployerDetails;
+import com.candidate_manager.employer.EmployerTestData;
 import com.candidate_manager.hiring.application.HiringRequestChange;
 import com.candidate_manager.hiring.application.HiringRequestDetails;
 import com.candidate_manager.hiring.application.HiringRequestService;
@@ -36,8 +35,8 @@ public class MatchingTestData {
     public static final long GDANSK = 3099434L;
 
     private final CandidateProfileService candidateProfileService;
-    private final EmployerProfileService employerProfileService;
     private final HiringRequestService hiringRequestService;
+    private final EmployerTestData employerTestData;
     private final OutboxRelay outboxRelay;
     private final JdbcTemplate jdbcTemplate;
 
@@ -47,10 +46,7 @@ public class MatchingTestData {
     }
 
     public UUID recruiter() {
-        UUID userId = UUID.randomUUID();
-        employerProfileService.createProfile(userId, userId + "@example.com", "Ewa", "Zielińska");
-        employerProfileService.updateProfile(userId, new EmployerDetails("Ewa", "Zielińska", null, "Acme", null, null, null), 0);
-        return userId;
+        return employerTestData.verifiedRecruiter("Acme");
     }
 
     public UUID publishedRequest(UUID recruiterId, RequestSpec spec) {

@@ -188,11 +188,11 @@ public class HiringRequestService {
                 missing.add(new FieldError("radiusKm", "choose a radius before publishing"));
             }
         }
-        boolean employerCanPublish = employerDirectory.findEmployerOfRecruiter(recruiterUserId)
-                .map(EmployerCard::canPublishHiringRequests)
-                .orElse(false);
-        if (!employerCanPublish) {
+        Optional<EmployerCard> employer = employerDirectory.findEmployerOfRecruiter(recruiterUserId);
+        if (employer.map(EmployerCard::companyName).isEmpty()) {
             missing.add(new FieldError("companyName", "fill in the company name in the employer profile before publishing"));
+        } else if (!employer.get().canPublishHiringRequests()) {
+            missing.add(new FieldError("employerVerification", "the company must be verified before publishing"));
         }
         if (!missing.isEmpty()) {
             throw new InvalidFieldsException(missing);

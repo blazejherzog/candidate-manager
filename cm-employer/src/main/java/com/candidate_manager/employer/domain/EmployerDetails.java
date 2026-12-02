@@ -7,7 +7,8 @@ public record EmployerDetails(
         String companyName,
         String companyDescription,
         String website,
-        Long cityId) {
+        Long cityId,
+        String nip) {
 
     @Override
     public String toString() {
