@@ -47,3 +47,5 @@ paths:
   `GET /api/hiring-requests/{id}/matches`, `GET /api/recruiter/matches/{id}`, `POST .../{id}/confirm|decline`. Another
   user's match answers 404. Interest publishes `CandidateInterestedEvent`, the recruiter's answer
   `RecruiterRespondedEvent`; a candidate's decline notifies nobody.
+- `MatchDirectory.findConfirmedMatch` (`shared.directory`) gives `cm-meeting` the participants of a `RECRUITER_CONFIRMED`
+  match; other states are not found.

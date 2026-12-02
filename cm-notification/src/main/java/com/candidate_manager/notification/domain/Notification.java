@@ -22,7 +22,7 @@ public class Notification {
     @Id
     private UUID id;
 
-    @Column(name = "source_event_id", nullable = false, unique = true)
+    @Column(name = "source_event_id", nullable = false)
     private UUID sourceEventId;
 
     @Column(name = "recipient_user_id", nullable = false)

@@ -21,6 +21,7 @@
 		<module>cm-hiring</module>
 		<module>cm-matching</module>
 		<module>cm-notification</module>
+		<module>cm-meeting</module>
 		<module>cm-integration</module>
 		<module>cm-app</module>
 	</modules>
@@ -71,6 +72,11 @@
 			<dependency>
 				<groupId>com.candidate-manager</groupId>
 				<artifactId>cm-notification</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.candidate-manager</groupId>
+				<artifactId>cm-meeting</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>

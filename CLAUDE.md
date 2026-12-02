@@ -49,8 +49,9 @@ Single deployable artifact (`cm-app`), split into Maven modules by domain:
 | `cm-employer` | Employer profile (company data of a recruiter) |
 | `cm-hiring` | Hiring requests: drafts, publication for 60 days, closing |
 | `cm-matching` | Matching candidates with open hiring requests from their events; match lifecycle (double opt-in) |
-| `cm-notification` | In-app notifications created from match events |
-| `cm-integration` | External services: AI skill normalization (Claude); Microsoft Graph later |
+| `cm-notification` | In-app notifications created from match and meeting events |
+| `cm-meeting` | Meeting dates for confirmed matches: proposal, candidate's choice, scheduling in the recruiter's calendar |
+| `cm-integration` | External services: AI skill normalization (Claude), recruiter's calendar (Microsoft Graph) |
 
 `cm-integration` implements ports from `com.candidate_manager.shared.integration` and depends only on `cm-shared`.
 
@@ -89,6 +90,7 @@ Loaded when working on matching files (`paths` in each file):
 - `hiring-requests.md`: `cm-hiring` lifecycle, publishing rules, derived expiration, ownership.
 - `matching.md`: `cm-matching` copies fed by events, the matching query, ordering, the matching lock, lifecycle and privacy.
 - `notifications.md`: `cm-notification` sources, stored data and API.
+- `meetings.md`: `cm-meeting` lifecycle and scheduling, the Microsoft calendar connection and its tokens.
 - `skill-normalization.md`: AI normalization of custom skills, claiming, merge events and the evaluation test.
 - `frontend-contract.md`: browser login with PKCE, CORS, OpenAPI description and its committed snapshot.
 
@@ -104,3 +106,5 @@ A new domain module gets its own rule file scoped to its paths.
 - Outbox: one publisher confirm per message; if throughput becomes a problem, measure first, then consider
   more relay instances, batched confirms or correlated confirms.
 - Dead-lettered and unroutable messages are only stored; there is no alerting or re-drive tooling.
+- Meetings: no cancelling or rescheduling after `SCHEDULED`, no Google Calendar yet, no Polish public holidays in free
+  dates (busy only if the recruiter's calendar says so).

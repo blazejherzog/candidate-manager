@@ -67,7 +67,17 @@ class OpenApiContractIntegrationTest {
             "GET /api/notifications",
             "GET /api/notifications/unread-count",
             "POST /api/notifications/{id}/read",
-            "POST /api/notifications/read-all");
+            "POST /api/notifications/read-all",
+            "GET /api/recruiter/calendar",
+            "POST /api/recruiter/calendar/authorization",
+            "POST /api/recruiter/calendar/connection",
+            "DELETE /api/recruiter/calendar/connection",
+            "GET /api/recruiter/matches/{matchId}/meeting",
+            "POST /api/recruiter/matches/{matchId}/meeting",
+            "PUT /api/recruiter/matches/{matchId}/meeting",
+            "GET /api/recruiter/matches/{matchId}/meeting/free-slots",
+            "GET /api/candidate/matches/{matchId}/meeting",
+            "POST /api/candidate/matches/{matchId}/meeting/choice");
 
     @Autowired
     private MockMvc mockMvc;

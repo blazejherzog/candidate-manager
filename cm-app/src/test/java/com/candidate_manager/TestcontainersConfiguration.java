@@ -1,6 +1,7 @@
 package com.candidate_manager;
 
 import com.candidate_manager.matching.MatchingTestData;
+import com.candidate_manager.meeting.ScriptedRecruiterCalendar;
 import com.candidate_manager.normalization.ScriptedSkillNormalizer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -20,6 +21,12 @@ public class TestcontainersConfiguration {
     @Primary
     ScriptedSkillNormalizer scriptedSkillNormalizer() {
         return new ScriptedSkillNormalizer();
+    }
+
+    @Bean
+    @Primary
+    ScriptedRecruiterCalendar scriptedRecruiterCalendar() {
+        return new ScriptedRecruiterCalendar();
     }
 
     @Bean

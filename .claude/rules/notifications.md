@@ -7,9 +7,10 @@ paths:
 
 # Notifications (`cm-notification`)
 
-- In-app only. Created from `MatchProposedEvent` (candidate), `CandidateInterestedEvent` (recruiter) and
-  `RecruiterRespondedEvent` (candidate: confirmed or declined), each by an idempotent consumer
-  (`cm-notification.<event>`); `notification.source_event_id` is unique as a second guard.
+- In-app only. Created from `MatchProposedEvent` (candidate), `CandidateInterestedEvent` (recruiter),
+  `RecruiterRespondedEvent` (candidate: confirmed or declined) and the meeting events (`meetings.md`), each by an
+  idempotent consumer (`cm-notification.<event>`); `(source_event_id, recipient_user_id)` is unique as a second guard,
+  because `MeetingScheduledEvent` notifies both sides.
 - A notification stores its type, recipient (JWT `sub`), match and hiring request ids and the position and company
   names at the time of the event. The frontend builds the text from the type, so the stored data stays language free.
 - `GET /api/notifications` (own, newest first, at most 50 per page), `GET /api/notifications/unread-count`,

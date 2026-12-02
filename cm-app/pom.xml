@@ -95,6 +95,10 @@
         </dependency>
         <dependency>
             <groupId>com.candidate-manager</groupId>
+            <artifactId>cm-meeting</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.candidate-manager</groupId>
             <artifactId>cm-integration</artifactId>
         </dependency>
 

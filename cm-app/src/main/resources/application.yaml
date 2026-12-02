@@ -100,6 +100,22 @@ rabbitmq:
       exchange: cm.catalog
       routing-key: catalog.skill-merged
       durable: true
+    - name: cm-notification.meeting-proposed
+      exchange: cm.meeting
+      routing-key: meeting.proposed
+      durable: true
+    - name: cm-notification.meeting-scheduled
+      exchange: cm.meeting
+      routing-key: meeting.scheduled
+      durable: true
+    - name: cm-notification.meeting-slot-taken
+      exchange: cm.meeting
+      routing-key: meeting.slot-taken
+      durable: true
+    - name: cm-notification.meeting-needs-new-slots
+      exchange: cm.meeting
+      routing-key: meeting.needs-new-slots
+      durable: true
 
 matching:
   skill-threshold-percent: 60
@@ -112,6 +128,28 @@ skill-normalization:
   claim-duration: PT5M
   max-candidates: 40
   suggestions-per-phrase: 10
+
+meeting:
+  search-working-days: 10
+  search-calendar-days: 21
+  slot-step: PT30M
+  max-days-ahead: 60
+  scheduling:
+    enabled: true
+    fixed-delay: PT10S
+    batch-size: 10
+    max-attempts: 10
+    claim-duration: PT2M
+
+microsoft:
+  client-id: ${MICROSOFT_CLIENT_ID:}
+  client-secret: ${MICROSOFT_CLIENT_SECRET:}
+  tenant: common
+  redirect-uri: ${MICROSOFT_REDIRECT_URI:http://localhost:5173/calendar/callback}
+  token-encryption-key: ${MICROSOFT_TOKEN_ENCRYPTION_KEY:}
+  authority-url: https://login.microsoftonline.com
+  graph-url: https://graph.microsoft.com/v1.0
+  authorization-ttl: PT10M
 
 anthropic:
   api-key: ${ANTHROPIC_API_KEY:}

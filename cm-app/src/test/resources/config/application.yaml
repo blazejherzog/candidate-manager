@@ -18,3 +18,8 @@ messaging:
 skill-normalization:
   enabled: false
   batch-size: 500
+
+meeting:
+  scheduling:
+    enabled: false
+    batch-size: 500

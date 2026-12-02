@@ -16,6 +16,9 @@ paths:
 - `cm-web` accepts redirects only to `http://localhost:5173/*` (Vite) and to Swagger UI, logs out to the frontend
   (`post.logout.redirect.uris`) and rotates refresh tokens (`revokeRefreshToken`, reuse 0). Production needs its own exact
   redirect URIs and no direct access grants.
+- The recruiter's Microsoft login returns to the frontend at `/calendar/callback` (`microsoft.redirect-uri`), which
+  forwards `code` and `state` to `POST /api/recruiter/calendar/connection`; production needs its own redirect URI in
+  the Entra app registration.
 - CORS applies to `/api/**`, origins come from `app.cors.allowed-origins` (local: `http://localhost:5173`, default: none,
   i.e. same-origin deployment). Bearer tokens, no cookies, so credentials are not allowed; `Location` is exposed.
 - The API is described with springdoc, only for `/api/**`. `/v3/api-docs` and Swagger UI are enabled in the `local`
