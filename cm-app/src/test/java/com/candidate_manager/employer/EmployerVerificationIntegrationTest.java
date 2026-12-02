@@ -5,6 +5,8 @@ import com.candidate_manager.employer.application.AdminEmployerService;
 import com.candidate_manager.employer.application.EmployerProfileService;
 import com.candidate_manager.employer.domain.EmployerVerificationConflictException;
 import com.candidate_manager.matching.MatchingTestData;
+import com.candidate_manager.notification.ScriptedUserAccountDirectory;
+import com.candidate_manager.shared.directory.UserAccount;
 import com.candidate_manager.shared.directory.EmployerDirectory;
 import com.candidate_manager.shared.integration.CompanyRegistryLookup;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -26,6 +28,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -70,6 +73,9 @@ class EmployerVerificationIntegrationTest {
 
     @Autowired
     private MatchingTestData data;
+
+    @Autowired
+    private ScriptedUserAccountDirectory accounts;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -184,6 +190,17 @@ class EmployerVerificationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verification.status").value("PENDING"))
                 .andExpect(jsonPath("$.verification.registryResult").value("UNAVAILABLE"));
+    }
+
+    @Test
+    void requiresConfirmedEmailBeforeRequestingVerification() throws Exception {
+        UUID recruiter = newRecruiter();
+        accounts.script(recruiter, () -> Optional.of(new UserAccount(recruiter + "@example.com", "Ewa", false)));
+        JsonNode profile = json(updateProfile(recruiter, details("Acme", randomNip(), 0)));
+
+        requestVerification(recruiter, profile.path("version").asLong())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("email"));
     }
 
     @Test

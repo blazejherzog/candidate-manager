@@ -11,7 +11,8 @@ paths:
 # Security and API
 
 - Realm roles: `CANDIDATE`, `RECRUITER` (`UserRole` in `cm-auth`) and `ADMIN` (employer verification), which is
-  assigned only in Keycloak, never through registration. Users register themselves through
+  assigned only in Keycloak, never through registration. Users must confirm their e-mail address before the first
+  login (realm `verifyEmail`); a recruiter also needs it confirmed to request employer verification. Users register themselves through
   `POST /api/auth/register/candidate` and `POST /api/auth/register/recruiter`; the role comes from the
   endpoint, never from the request body.
 - Clients: `cm-backend` (confidential; API audience and service account for the Admin API, which in

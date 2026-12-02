@@ -22,7 +22,8 @@ paths:
 - Verification protects candidates from fake employers: only a `VERIFIED` employer may publish hiring requests
   (`EmployerCard.canPublishHiringRequests`, checked by `cm-hiring`, which reports `employerVerification` in `errors[]`).
   Drafts, the profile and the calendar work without it.
-- States: `UNVERIFIED` -> `PENDING` (`POST /api/employers/me/verification`, needs a saved company name and NIP) ->
+- States: `UNVERIFIED` -> `PENDING` (`POST /api/employers/me/verification`, needs a saved company name and NIP and a
+  confirmed e-mail address from `UserAccountDirectory`) ->
   `VERIFIED` | `REJECTED` (with a reason; the recruiter may correct the data and ask again). The NIP is checked with its
   check digit (`Nip`) in the API; the database keeps the format and the state rules as `CHECK` constraints.
 - On request the NIP is looked up once in the Ministry of Finance VAT register (`CompanyRegistry` port,

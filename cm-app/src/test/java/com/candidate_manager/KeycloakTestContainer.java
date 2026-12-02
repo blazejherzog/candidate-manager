@@ -60,6 +60,7 @@ public class KeycloakTestContainer extends GenericContainer<KeycloakTestContaine
     }
 
     public String loginThroughWebClient(String username, String password) {
+        confirmEmailIfUserExists(username);
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "password");
         form.add("client_id", "cm-web");
@@ -69,6 +70,7 @@ public class KeycloakTestContainer extends GenericContainer<KeycloakTestContaine
     }
 
     public HttpStatusCode passwordLoginStatus(String username, String password) {
+        confirmEmailIfUserExists(username);
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "password");
         form.add("client_id", "cm-web");
@@ -91,6 +93,7 @@ public class KeycloakTestContainer extends GenericContainer<KeycloakTestContaine
     }
 
     public String refreshTokenOf(String username, String password) {
+        confirmEmailIfUserExists(username);
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "password");
         form.add("client_id", "cm-web");
@@ -137,6 +140,24 @@ public class KeycloakTestContainer extends GenericContainer<KeycloakTestContaine
                         "attributes", Map.of("registrationId", List.of(registrationId.toString()))))
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    public void confirmEmail(String username) {
+        String token = masterAdminToken();
+        Object userId = adminGet(token, "/admin/realms/{realm}/users?username={username}&exact=true", REALM, username).get(0).get("id");
+        client().put()
+                .uri("/admin/realms/{realm}/users/{id}", REALM, userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("emailVerified", true))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    private void confirmEmailIfUserExists(String username) {
+        if (userExists(username)) {
+            confirmEmail(username);
+        }
     }
 
     public Map<String, Object> userRepresentationOf(String username) {

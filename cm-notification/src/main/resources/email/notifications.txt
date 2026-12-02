@@ -1,0 +1,8 @@
+[(${mail.firstName() != null} ? |Dzień dobry, ${mail.firstName()}!| : 'Dzień dobry!')]
+
+Oto, co nowego w Candidate Manager:
+[# th:each="item : ${mail.items()}"]
+- [(${item.text()})]
+  [(${item.actionLabel()})]: [(${item.link()})]
+[/]
+Zmień ustawienia powiadomień e-mail: [(${mail.settingsLink()})]

@@ -23,3 +23,6 @@ meeting:
   scheduling:
     enabled: false
     batch-size: 500
+
+email-notifications:
+  enabled: false

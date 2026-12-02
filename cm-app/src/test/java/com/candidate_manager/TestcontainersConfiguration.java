@@ -5,6 +5,8 @@ import com.candidate_manager.employer.EmployerTestData;
 import com.candidate_manager.employer.ScriptedCompanyRegistry;
 import com.candidate_manager.meeting.ScriptedRecruiterCalendar;
 import com.candidate_manager.normalization.ScriptedSkillNormalizer;
+import com.candidate_manager.notification.MailpitContainer;
+import com.candidate_manager.notification.ScriptedUserAccountDirectory;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +25,25 @@ public class TestcontainersConfiguration {
     @Primary
     ScriptedSkillNormalizer scriptedSkillNormalizer() {
         return new ScriptedSkillNormalizer();
+    }
+
+    @Bean
+    @Primary
+    ScriptedUserAccountDirectory scriptedUserAccountDirectory() {
+        return new ScriptedUserAccountDirectory();
+    }
+
+    @Bean
+    MailpitContainer mailpitContainer() {
+        return new MailpitContainer();
+    }
+
+    @Bean
+    DynamicPropertyRegistrar mailpitContainerProperties(MailpitContainer mailpit) {
+        return registry -> {
+            registry.add("spring.mail.host", mailpit::getHost);
+            registry.add("spring.mail.port", mailpit::smtpPort);
+        };
     }
 
     @Bean

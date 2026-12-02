@@ -27,6 +27,9 @@ paths:
   or the `keycloak_pgdata` volume once. Production administrators are created in the Keycloak admin console.
 - Swagger UI: http://localhost:8080/swagger-ui.html ("Authorize" logs in through `cm-web` with PKCE). The frontend dev
   server is expected on http://localhost:5173.
+- The realm requires a confirmed e-mail address (`verifyEmail`): Keycloak sends the link through Mailpit
+  (http://localhost:8025) on the first login, also for the password grant below, which answers "Account is not fully
+  set up" until the link is opened. Test helpers in `KeycloakTestContainer` confirm the address before logging in.
 - Register and log in (local only; `cm-web` allows the password grant for curl):
   ```bash
   curl -X POST localhost:8080/api/auth/register/candidate -H 'Content-Type: application/json' \

@@ -41,6 +41,15 @@ spring:
     client:
       connect-timeout: 2s
       read-timeout: 5s
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   rabbitmq:
     host: localhost
     port: 5672
@@ -144,6 +153,17 @@ meeting:
     batch-size: 10
     max-attempts: 10
     claim-duration: PT2M
+
+email-notifications:
+  enabled: true
+  fixed-delay: PT1M
+  collect-window: PT5M
+  recipients-per-run: 50
+  max-attempts: 5
+  claim-duration: PT5M
+  retention: P30D
+  from: ${EMAIL_FROM:no-reply@candidate-manager.localhost}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
 
 company-registry:
   url: https://wl-api.mf.gov.pl

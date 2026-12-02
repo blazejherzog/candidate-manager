@@ -6,6 +6,8 @@ import com.candidate_manager.employer.domain.EmployerRepository;
 import com.candidate_manager.employer.domain.EmployerVerificationConflictException;
 import com.candidate_manager.employer.domain.Nip;
 import com.candidate_manager.shared.directory.CatalogDirectory;
+import com.candidate_manager.shared.directory.UserAccount;
+import com.candidate_manager.shared.directory.UserAccountDirectory;
 import com.candidate_manager.shared.integration.CompanyRegistry;
 import com.candidate_manager.shared.integration.CompanyRegistryLookup;
 import com.candidate_manager.shared.web.InvalidFieldsException;
@@ -32,6 +34,7 @@ public class EmployerProfileService {
     private final EmployerProfileMapper employerProfileMapper;
     private final CompanyRegistry companyRegistry;
     private final TransactionTemplate transactionTemplate;
+    private final UserAccountDirectory userAccountDirectory;
 
     @Transactional
     public void createProfile(UUID userId, String email, String firstName, String lastName) {
@@ -72,6 +75,9 @@ public class EmployerProfileService {
             }
             return employer.getNip();
         });
+        if (!userAccountDirectory.findAccount(userId).map(UserAccount::emailVerified).orElse(false)) {
+            throw new InvalidFieldsException(List.of(new FieldError("email", "confirm the e-mail address before requesting verification")));
+        }
         CompanyRegistryLookup lookup = companyRegistry.lookup(nip);
         return transactionTemplate.execute(transaction -> {
             Employer employer = findEmployerInVersion(userId, expectedVersion);

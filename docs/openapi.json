@@ -197,6 +197,15 @@
         },
         "type" : "object"
       },
+      "ChangeEmailSettingsRequest" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ],
+        "type" : "object"
+      },
       "ChooseMeetingSlotRequest" : {
         "properties" : {
           "slotId" : {
@@ -246,6 +255,14 @@
           }
         },
         "required" : [ "code", "state" ],
+        "type" : "object"
+      },
+      "EmailSettings" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
         "type" : "object"
       },
       "EmployerCity" : {
@@ -1598,7 +1615,7 @@
     },
     "/api/admin/employers/{employerId}" : {
       "get" : {
-        "operationId" : "find_5",
+        "operationId" : "find_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "employerId",
@@ -1824,7 +1841,7 @@
     },
     "/api/candidate/matches/{id}" : {
       "get" : {
-        "operationId" : "find_4",
+        "operationId" : "find_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1955,7 +1972,7 @@
     },
     "/api/candidate/matches/{matchId}/meeting" : {
       "get" : {
-        "operationId" : "find_3",
+        "operationId" : "find_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "matchId",
@@ -2511,7 +2528,7 @@
         "tags" : [ "hiring-request-controller" ]
       },
       "get" : {
-        "operationId" : "find_1",
+        "operationId" : "find_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2818,6 +2835,70 @@
         "tags" : [ "notification-controller" ]
       }
     },
+    "/api/notifications/email-settings" : {
+      "get" : {
+        "operationId" : "find_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "email-settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "change",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeEmailSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "email-settings-controller" ]
+      }
+    },
     "/api/notifications/read-all" : {
       "post" : {
         "operationId" : "markAllRead",
@@ -3026,7 +3107,7 @@
     },
     "/api/recruiter/matches/{id}" : {
       "get" : {
-        "operationId" : "find_2",
+        "operationId" : "find_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

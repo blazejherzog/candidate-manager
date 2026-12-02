@@ -3,6 +3,7 @@ package com.candidate_manager.notification.application;
 import com.candidate_manager.notification.domain.Notification;
 import com.candidate_manager.notification.domain.NotificationRepository;
 import com.candidate_manager.notification.domain.NotificationType;
+import com.candidate_manager.notification.infrastructure.EmailDeliveryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -22,12 +23,15 @@ public class NotificationService {
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
     private final NotificationRepository notificationRepository;
+    private final EmailDeliveryRepository emailDeliveryRepository;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void notify(UUID sourceEventId, UUID recipientUserId, NotificationType type, UUID matchId,
                        UUID hiringRequestId, String positionName, String companyName) {
         Notification notification = notificationRepository.save(new Notification(sourceEventId, recipientUserId, type,
                 matchId, hiringRequestId, positionName, companyName, Instant.now()));
+        notificationRepository.flush();
+        emailDeliveryRepository.enqueue(notification.getId(), recipientUserId, notification.getCreatedAt());
         log.info("Created {} notification {} for user {}", type, notification.getId(), recipientUserId);
     }
 

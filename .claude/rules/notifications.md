@@ -7,7 +7,7 @@ paths:
 
 # Notifications (`cm-notification`)
 
-- In-app only. Created from `MatchProposedEvent` (candidate), `CandidateInterestedEvent` (recruiter),
+- In-app, plus e-mail (`email-notifications.md`). Created from `MatchProposedEvent` (candidate), `CandidateInterestedEvent` (recruiter),
   `RecruiterRespondedEvent` (candidate: confirmed or declined), the meeting events (`meetings.md`) and
   `EmployerVerificationDecidedEvent` (recruiter; no match, so match fields are empty), each by an
   idempotent consumer (`cm-notification.<event>`); `(source_event_id, recipient_user_id)` is unique as a second guard,

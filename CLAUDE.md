@@ -29,7 +29,8 @@ their calendar.
 - Match lifecycle (double opt-in): the candidate is notified of the employer's interest and may answer; only then the
   recruiter sees the candidate's data and confirms; then the recruiter's calendar (Microsoft 365 through Microsoft Graph;
   Google later) proposes meeting dates the recruiter approves, and the candidate picks one.
-- Notifications are in-app (bell with unread count).
+- Notifications are in-app (bell with unread count) and by e-mail, collected into one message per few minutes; users
+  confirm their e-mail address in Keycloak before they can log in.
 
 ## Stack
 - Java 21, Spring Boot 3.5.x, Maven (wrapper: `./mvnw`)
@@ -66,7 +67,7 @@ Rules:
 
 ## Running locally
 ```bash
-docker compose up -d                 # Postgres :5433, Keycloak :8081, RabbitMQ :5672/:15672
+docker compose up -d                 # Postgres :5433, Keycloak :8081, RabbitMQ :5672/:15672, Mailpit :1025/:8025
 ./mvnw -pl cm-app -am spring-boot:run   # runs with the `local` profile
 ./mvnw -DskipTests package           # executable jar: cm-app/target/cm-app-<version>.jar
 ./mvnw test                          # requires running Docker (Testcontainers)
@@ -90,6 +91,7 @@ Loaded when working on matching files (`paths` in each file):
 - `employers.md`: `cm-employer` profile created from registration, completeness needed for publishing.
 - `hiring-requests.md`: `cm-hiring` lifecycle, publishing rules, derived expiration, ownership.
 - `matching.md`: `cm-matching` copies fed by events, the matching query, ordering, the matching lock, lifecycle and privacy.
+- `email-notifications.md`: e-mail delivery queue, collecting, recipients from Keycloak, templates, Mailpit.
 - `notifications.md`: `cm-notification` sources, stored data and API.
 - `meetings.md`: `cm-meeting` lifecycle and scheduling, the Microsoft calendar connection and its tokens.
 - `skill-normalization.md`: AI normalization of custom skills, claiming, merge events and the evaluation test.
@@ -98,8 +100,7 @@ Loaded when working on matching files (`paths` in each file):
 A new domain module gets its own rule file scoped to its paths.
 
 ## Known technical debt
-- Recruiter e-mail ownership is not verified (no outgoing e-mail yet); the administrator's employer verification
-  is the only check.
+- E-mail notifications are at least once: a crash right after sending can send a message twice.
 - Registration endpoints have no rate limiting (they are now called from the browser).
 - Keycloak realm in the repo is for local development: production needs exact `cm-web` redirect URIs, disabled direct
   access grants and its own client secret.

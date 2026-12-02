@@ -16,6 +16,13 @@
   "maxDeltaTimeSeconds": 43200,
   "quickLoginCheckMilliSeconds": 1000,
   "minimumQuickLoginWaitSeconds": 60,
+  "verifyEmail": true,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@candidate-manager.localhost",
+    "fromDisplayName": "Candidate Manager"
+  },
   "roles": {
     "realm": [
       {

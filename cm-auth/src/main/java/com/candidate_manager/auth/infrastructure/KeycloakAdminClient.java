@@ -122,6 +122,21 @@ public class KeycloakAdminClient {
         }
     }
 
+    public Optional<KeycloakUser> findUser(String userId) {
+        try {
+            return Optional.ofNullable(restClient.get()
+                    .uri("/admin/realms/{realm}/users/{id}", realm(), userId)
+                    .header(HttpHeaders.AUTHORIZATION, bearer(adminAccessToken()))
+                    .retrieve()
+                    .body(KeycloakUser.class));
+        } catch (HttpClientErrorException.NotFound missing) {
+            return Optional.empty();
+        } catch (RestClientException e) {
+            log.error("Keycloak: failed to read user {}", userId, e);
+            throw new IdentityProviderException(e);
+        }
+    }
+
     private String adminAccessToken() {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "client_credentials");
@@ -176,6 +191,14 @@ public class KeycloakAdminClient {
         @Override
         public String toString() {
             return "CredentialRepresentation[type=%s, value=***, temporary=%s]".formatted(type, temporary);
+        }
+    }
+
+    public record KeycloakUser(String id, String email, String firstName, boolean emailVerified) {
+
+        @Override
+        public String toString() {
+            return "KeycloakUser[id=%s, emailVerified=%s]".formatted(id, emailVerified);
         }
     }
 
