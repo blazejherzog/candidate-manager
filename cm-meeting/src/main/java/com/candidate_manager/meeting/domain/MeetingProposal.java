@@ -1,5 +1,6 @@
 package com.candidate_manager.meeting.domain;
 
+import com.candidate_manager.shared.event.MeetingParty;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,7 +33,9 @@ import java.util.stream.Collectors;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MeetingProposal {
 
-    private static final Set<MeetingStatus> SLOTS_CHANGEABLE = Set.of(MeetingStatus.AWAITING_CANDIDATE, MeetingStatus.NEEDS_NEW_SLOTS);
+    private static final Set<MeetingStatus> SLOTS_CHANGEABLE = Set.of(MeetingStatus.AWAITING_CANDIDATE, MeetingStatus.NEEDS_NEW_SLOTS,
+            MeetingStatus.SCHEDULED, MeetingStatus.CANCELLED);
+    private static final Set<MeetingStatus> STARTING_OVER = Set.of(MeetingStatus.SCHEDULED, MeetingStatus.CANCELLED);
 
     @Id
     private UUID id;
@@ -85,6 +88,22 @@ public class MeetingProposal {
     @Column(name = "scheduling_claimed_until")
     private Instant schedulingClaimedUntil;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancelled_by")
+    private MeetingParty cancelledBy;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancellation_reason")
+    private String cancellationReason;
+
+    @Column(name = "reschedule_requested_at")
+    private Instant rescheduleRequestedAt;
+
+    @Column(name = "reschedule_reason")
+    private String rescheduleReason;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -123,9 +142,18 @@ public class MeetingProposal {
         return slots.stream().filter(slot -> slot.getId().equals(chosenSlotId)).findFirst();
     }
 
-    public void replaceSlots(int newDurationMinutes, List<Instant> slotStarts, String currentCompanyName, Instant now) {
+    public Optional<ScheduledCalendarEvent> replaceSlots(int newDurationMinutes, List<Instant> slotStarts, String currentCompanyName,
+                                                         Instant now) {
         if (!SLOTS_CHANGEABLE.contains(status)) {
             throw new MeetingStateConflictException("The candidate already chose a date; the proposal cannot change");
+        }
+        if (status == MeetingStatus.SCHEDULED) {
+            requireNotStarted(now);
+        }
+        Optional<ScheduledCalendarEvent> eventToCancel = releaseCalendarEvent();
+        if (STARTING_OVER.contains(status)) {
+            chosenSlotId = null;
+            slots.clear();
         }
         durationMinutes = newDurationMinutes;
         Map<Instant, MeetingSlot> keptSlots = slots.stream()
@@ -139,7 +167,33 @@ public class MeetingProposal {
         companyName = currentCompanyName;
         status = MeetingStatus.AWAITING_CANDIDATE;
         schedulingAttempts = 0;
+        clearCancellation();
+        clearRescheduleRequest();
         updatedAt = now;
+        return eventToCancel;
+    }
+
+    public Optional<ScheduledCalendarEvent> cancel(MeetingParty party, String reason, Instant now) {
+        requireScheduledAndNotStarted(now);
+        Optional<ScheduledCalendarEvent> eventToCancel = releaseCalendarEvent();
+        status = MeetingStatus.CANCELLED;
+        cancelledBy = party;
+        cancelledAt = now;
+        cancellationReason = reason;
+        updatedAt = now;
+        return eventToCancel;
+    }
+
+    public Optional<ScheduledCalendarEvent> requestReschedule(String reason, Instant now) {
+        requireScheduledAndNotStarted(now);
+        Optional<ScheduledCalendarEvent> eventToCancel = releaseCalendarEvent();
+        chosenSlot().ifPresent(MeetingSlot::markTaken);
+        chosenSlotId = null;
+        status = MeetingStatus.NEEDS_NEW_SLOTS;
+        rescheduleRequestedAt = now;
+        rescheduleReason = reason;
+        updatedAt = now;
+        return eventToCancel;
     }
 
     public void choose(UUID slotId, boolean scheduleWithoutCalendar, Instant now) {
@@ -188,6 +242,38 @@ public class MeetingProposal {
         chosenSlotId = null;
         status = MeetingStatus.NEEDS_NEW_SLOTS;
         return true;
+    }
+
+    private void requireScheduledAndNotStarted(Instant now) {
+        if (status != MeetingStatus.SCHEDULED) {
+            throw new MeetingStateConflictException("Only a scheduled meeting can be cancelled or moved");
+        }
+        requireNotStarted(now);
+    }
+
+    private void requireNotStarted(Instant now) {
+        if (chosenSlot().map(slot -> !slot.getStartsAt().isAfter(now)).orElse(false)) {
+            throw new MeetingStateConflictException("The meeting has already started");
+        }
+    }
+
+    private Optional<ScheduledCalendarEvent> releaseCalendarEvent() {
+        Optional<ScheduledCalendarEvent> event = Optional.ofNullable(calendarEventId)
+                .map(eventId -> new ScheduledCalendarEvent(eventId, chosenSlotId));
+        calendarEventId = null;
+        joinUrl = null;
+        return event;
+    }
+
+    private void clearCancellation() {
+        cancelledBy = null;
+        cancelledAt = null;
+        cancellationReason = null;
+    }
+
+    private void clearRescheduleRequest() {
+        rescheduleRequestedAt = null;
+        rescheduleReason = null;
     }
 
     private void requireScheduling() {

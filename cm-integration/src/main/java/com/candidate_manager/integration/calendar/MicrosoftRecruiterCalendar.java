@@ -33,4 +33,9 @@ class MicrosoftRecruiterCalendar implements RecruiterCalendar {
     public CalendarMeeting createMeeting(UUID recruiterUserId, MeetingInvitation invitation) {
         return graphClient.createMeeting(connectionService.accessTokenFor(recruiterUserId), invitation);
     }
+
+    @Override
+    public void cancelMeeting(UUID recruiterUserId, String calendarEventId, String comment) {
+        graphClient.cancelMeeting(connectionService.accessTokenFor(recruiterUserId), calendarEventId, comment);
+    }
 }

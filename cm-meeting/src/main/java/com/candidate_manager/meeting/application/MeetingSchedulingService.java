@@ -4,6 +4,7 @@ import com.candidate_manager.meeting.domain.MeetingProposal;
 import com.candidate_manager.meeting.domain.MeetingProposalRepository;
 import com.candidate_manager.meeting.domain.MeetingSlot;
 import com.candidate_manager.meeting.domain.MeetingStatus;
+import com.candidate_manager.meeting.infrastructure.MeetingCalendarCancellationRepository;
 import com.candidate_manager.meeting.infrastructure.MeetingSchedulingRepository;
 import com.candidate_manager.shared.config.messaging.publisher.EventPublisher;
 import com.candidate_manager.shared.directory.CandidateContact;
@@ -21,6 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
@@ -30,6 +32,7 @@ public class MeetingSchedulingService {
 
     private final MeetingSchedulingRepository schedulingRepository;
     private final MeetingProposalRepository proposalRepository;
+    private final MeetingCalendarCancellationRepository cancellationRepository;
     private final RecruiterCalendar recruiterCalendar;
     private final CandidateDirectory candidateDirectory;
     private final EventPublisher eventPublisher;
@@ -47,7 +50,7 @@ public class MeetingSchedulingService {
     private void schedule(UUID proposalId) {
         Optional<SchedulingTask> task = transactionTemplate.execute(transaction -> proposalRepository.findById(proposalId)
                 .filter(proposal -> proposal.getStatus() == MeetingStatus.SCHEDULING)
-                .flatMap(SchedulingTask::of));
+                .flatMap(proposal -> SchedulingTask.of(proposal, cancellationRepository.pendingMeetingKeysOf(proposal.getRecruiterUserId()))));
         if (task.isEmpty()) {
             return;
         }
@@ -62,7 +65,7 @@ public class MeetingSchedulingService {
             }
             boolean slotTaken = recruiterCalendar.availability(task.recruiterUserId(), task.startsAt(), task.endsAt())
                     .busyPeriods().stream()
-                    .anyMatch(busy -> !task.chosenSlotId().equals(busy.meetingKey()) && busy.overlaps(task.startsAt(), task.endsAt()));
+                    .anyMatch(busy -> !task.isOwnMeeting(busy.meetingKey()) && busy.overlaps(task.startsAt(), task.endsAt()));
             if (slotTaken) {
                 return SchedulingOutcome.slotTaken();
             }
@@ -124,11 +127,16 @@ public class MeetingSchedulingService {
     }
 
     private record SchedulingTask(UUID proposalId, UUID recruiterUserId, UUID candidateId, UUID chosenSlotId,
-                                  Instant startsAt, Instant endsAt, String positionName) {
+                                  Instant startsAt, Instant endsAt, String positionName, Set<UUID> cancelledMeetingKeys) {
 
-        static Optional<SchedulingTask> of(MeetingProposal proposal) {
+        static Optional<SchedulingTask> of(MeetingProposal proposal, Set<UUID> cancelledMeetingKeys) {
             return proposal.chosenSlot().map(slot -> new SchedulingTask(proposal.getId(), proposal.getRecruiterUserId(),
-                    proposal.getCandidateId(), slot.getId(), slot.getStartsAt(), slot.getEndsAt(), proposal.getPositionName()));
+                    proposal.getCandidateId(), slot.getId(), slot.getStartsAt(), slot.getEndsAt(), proposal.getPositionName(),
+                    cancelledMeetingKeys));
+        }
+
+        boolean isOwnMeeting(UUID meetingKey) {
+            return meetingKey != null && (chosenSlotId.equals(meetingKey) || cancelledMeetingKeys.contains(meetingKey));
         }
     }
 

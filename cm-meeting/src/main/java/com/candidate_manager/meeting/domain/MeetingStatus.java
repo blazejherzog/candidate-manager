@@ -4,5 +4,6 @@ public enum MeetingStatus {
     AWAITING_CANDIDATE,
     SCHEDULING,
     SCHEDULED,
-    NEEDS_NEW_SLOTS
+    NEEDS_NEW_SLOTS,
+    CANCELLED
 }

@@ -6,8 +6,11 @@ import com.candidate_manager.shared.config.messaging.consumer.IdempotentConsumer
 import com.candidate_manager.shared.event.CandidateInterestedEvent;
 import com.candidate_manager.shared.event.EmployerVerificationDecidedEvent;
 import com.candidate_manager.shared.event.MatchProposedEvent;
+import com.candidate_manager.shared.event.MeetingCancelledEvent;
 import com.candidate_manager.shared.event.MeetingNeedsNewSlotsEvent;
+import com.candidate_manager.shared.event.MeetingParty;
 import com.candidate_manager.shared.event.MeetingProposedEvent;
+import com.candidate_manager.shared.event.MeetingRescheduleRequestedEvent;
 import com.candidate_manager.shared.event.MeetingScheduledEvent;
 import com.candidate_manager.shared.event.MeetingSlotTakenEvent;
 import com.candidate_manager.shared.event.RecruiterRespondedEvent;
@@ -26,6 +29,8 @@ class NotificationEventListeners {
     static final String MEETING_SCHEDULED_QUEUE = "cm-notification.meeting-scheduled";
     static final String MEETING_SLOT_TAKEN_QUEUE = "cm-notification.meeting-slot-taken";
     static final String MEETING_NEEDS_NEW_SLOTS_QUEUE = "cm-notification.meeting-needs-new-slots";
+    static final String MEETING_CANCELLED_QUEUE = "cm-notification.meeting-cancelled";
+    static final String MEETING_RESCHEDULE_REQUESTED_QUEUE = "cm-notification.meeting-reschedule-requested";
     static final String EMPLOYER_VERIFICATION_DECIDED_QUEUE = "cm-notification.employer-verification-decided";
 
     private final IdempotentConsumer idempotentConsumer;
@@ -55,8 +60,9 @@ class NotificationEventListeners {
 
     @RabbitListener(queues = MEETING_PROPOSED_QUEUE)
     void notifyCandidateOfMeetingDates(MeetingProposedEvent event) {
+        NotificationType type = event.rescheduled() ? NotificationType.MEETING_RESCHEDULED : NotificationType.MEETING_PROPOSED;
         idempotentConsumer.runOnce(event.eventId(), MEETING_PROPOSED_QUEUE, () -> notificationService.notify(
-                event.eventId(), event.candidateUserId(), NotificationType.MEETING_PROPOSED, event.matchId(),
+                event.eventId(), event.candidateUserId(), type, event.matchId(),
                 event.hiringRequestId(), event.positionName(), event.companyName()));
     }
 
@@ -81,6 +87,24 @@ class NotificationEventListeners {
     void notifyRecruiterOfMissingSlots(MeetingNeedsNewSlotsEvent event) {
         idempotentConsumer.runOnce(event.eventId(), MEETING_NEEDS_NEW_SLOTS_QUEUE, () -> notificationService.notify(
                 event.eventId(), event.recruiterUserId(), NotificationType.MEETING_NEEDS_NEW_SLOTS, event.matchId(),
+                event.hiringRequestId(), event.positionName(), event.companyName()));
+    }
+
+    @RabbitListener(queues = MEETING_CANCELLED_QUEUE)
+    void notifyOtherSideOfCancellation(MeetingCancelledEvent event) {
+        boolean cancelledByRecruiter = event.cancelledBy() == MeetingParty.RECRUITER;
+        NotificationType type = cancelledByRecruiter
+                ? NotificationType.MEETING_CANCELLED_BY_RECRUITER
+                : NotificationType.MEETING_CANCELLED_BY_CANDIDATE;
+        idempotentConsumer.runOnce(event.eventId(), MEETING_CANCELLED_QUEUE, () -> notificationService.notify(
+                event.eventId(), cancelledByRecruiter ? event.candidateUserId() : event.recruiterUserId(), type,
+                event.matchId(), event.hiringRequestId(), event.positionName(), event.companyName()));
+    }
+
+    @RabbitListener(queues = MEETING_RESCHEDULE_REQUESTED_QUEUE)
+    void notifyRecruiterOfRescheduleRequest(MeetingRescheduleRequestedEvent event) {
+        idempotentConsumer.runOnce(event.eventId(), MEETING_RESCHEDULE_REQUESTED_QUEUE, () -> notificationService.notify(
+                event.eventId(), event.recruiterUserId(), NotificationType.MEETING_RESCHEDULE_REQUESTED, event.matchId(),
                 event.hiringRequestId(), event.positionName(), event.companyName()));
     }
 

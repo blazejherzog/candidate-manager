@@ -820,6 +820,21 @@
         },
         "type" : "object"
       },
+      "MeetingReasonRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
       "MeetingSlotView" : {
         "properties" : {
           "available" : {
@@ -845,6 +860,17 @@
           "addedToCalendar" : {
             "type" : "boolean"
           },
+          "cancellationReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "enum" : [ "RECRUITER", "CANDIDATE" ],
+            "type" : "string"
+          },
           "chosenSlot" : {
             "$ref" : "#/components/schemas/MeetingSlotView"
           },
@@ -859,6 +885,12 @@
           "joinUrl" : {
             "type" : "string"
           },
+          "rescheduleReason" : {
+            "type" : "string"
+          },
+          "rescheduleRequested" : {
+            "type" : "boolean"
+          },
           "slots" : {
             "items" : {
               "$ref" : "#/components/schemas/MeetingSlotView"
@@ -866,7 +898,7 @@
             "type" : "array"
           },
           "status" : {
-            "enum" : [ "AWAITING_CANDIDATE", "SCHEDULING", "SCHEDULED", "NEEDS_NEW_SLOTS" ],
+            "enum" : [ "AWAITING_CANDIDATE", "SCHEDULING", "SCHEDULED", "NEEDS_NEW_SLOTS", "CANCELLED" ],
             "type" : "string"
           },
           "version" : {
@@ -931,7 +963,7 @@
             "type" : "boolean"
           },
           "type" : {
-            "enum" : [ "MATCH_PROPOSED", "CANDIDATE_INTERESTED", "RECRUITER_CONFIRMED", "RECRUITER_DECLINED", "MEETING_PROPOSED", "MEETING_SCHEDULED", "MEETING_SLOT_TAKEN", "MEETING_NEEDS_NEW_SLOTS", "EMPLOYER_VERIFIED", "EMPLOYER_REJECTED" ],
+            "enum" : [ "MATCH_PROPOSED", "CANDIDATE_INTERESTED", "RECRUITER_CONFIRMED", "RECRUITER_DECLINED", "MEETING_PROPOSED", "MEETING_SCHEDULED", "MEETING_SLOT_TAKEN", "MEETING_NEEDS_NEW_SLOTS", "EMPLOYER_VERIFIED", "EMPLOYER_REJECTED", "MEETING_RESCHEDULED", "MEETING_CANCELLED_BY_RECRUITER", "MEETING_CANCELLED_BY_CANDIDATE", "MEETING_RESCHEDULE_REQUESTED" ],
             "type" : "string"
           }
         },
@@ -2047,6 +2079,53 @@
         "tags" : [ "candidate-meeting-controller" ]
       }
     },
+    "/api/candidate/matches/{matchId}/meeting/cancellation" : {
+      "post" : {
+        "operationId" : "cancel_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "matchId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MeetingReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "candidate-meeting-controller" ]
+      }
+    },
     "/api/candidate/matches/{matchId}/meeting/choice" : {
       "post" : {
         "operationId" : "choose",
@@ -2064,6 +2143,53 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ChooseMeetingSlotRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "candidate-meeting-controller" ]
+      }
+    },
+    "/api/candidate/matches/{matchId}/meeting/reschedule-request" : {
+      "post" : {
+        "operationId" : "requestReschedule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "matchId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MeetingReasonRequest"
               }
             }
           },
@@ -3410,6 +3536,53 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ReplaceMeetingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "recruiter-meeting-controller" ]
+      }
+    },
+    "/api/recruiter/matches/{matchId}/meeting/cancellation" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "matchId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MeetingReasonRequest"
               }
             }
           },

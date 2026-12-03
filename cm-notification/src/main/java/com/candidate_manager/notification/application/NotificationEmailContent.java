@@ -34,6 +34,14 @@ final class NotificationEmailContent {
                     "Wybierz inny termin", matchLink);
             case MEETING_NEEDS_NEW_SLOTS -> new EmailItem("Terminy rozmowy na stanowisko „%s” nie są już dostępne. Zaproponuj kandydatowi nowe.".formatted(position),
                     "Zaproponuj terminy", matchLink);
+            case MEETING_RESCHEDULED -> new EmailItem("%s zmienia termin rozmowy na stanowisko „%s”. Wybierz nowy termin.".formatted(company, position),
+                    "Wybierz termin", matchLink);
+            case MEETING_CANCELLED_BY_RECRUITER -> new EmailItem("Rozmowa na stanowisko „%s” została odwołana przez pracodawcę.".formatted(position),
+                    "Zobacz szczegóły", matchLink);
+            case MEETING_CANCELLED_BY_CANDIDATE -> new EmailItem("Kandydat odwołał rozmowę na stanowisko „%s”.".formatted(position),
+                    "Zobacz szczegóły", matchLink);
+            case MEETING_RESCHEDULE_REQUESTED -> new EmailItem("Kandydat prosi o inny termin rozmowy na stanowisko „%s”. Zaproponuj nowe terminy.".formatted(position),
+                    "Zaproponuj terminy", matchLink);
             case EMPLOYER_VERIFIED -> new EmailItem("Firma „%s” została zweryfikowana. Możesz publikować zapotrzebowania.".formatted(company),
                     "Przejdź do firmy", frontendUrl + "/recruiter/company");
             case EMPLOYER_REJECTED -> new EmailItem("Weryfikacja firmy „%s” została odrzucona. Sprawdź powód w profilu firmy.".formatted(company),

@@ -7,6 +7,9 @@ import com.candidate_manager.meeting.domain.MeetingParticipants;
 import com.candidate_manager.meeting.domain.MeetingProposal;
 import com.candidate_manager.meeting.domain.MeetingProposalRepository;
 import com.candidate_manager.meeting.domain.MeetingStateConflictException;
+import com.candidate_manager.meeting.domain.MeetingStatus;
+import com.candidate_manager.meeting.domain.ScheduledCalendarEvent;
+import com.candidate_manager.shared.event.MeetingParty;
 import com.candidate_manager.shared.config.messaging.publisher.EventPublisher;
 import com.candidate_manager.shared.directory.ConfirmedMatch;
 import com.candidate_manager.shared.directory.EmployerCard;
@@ -36,6 +39,7 @@ import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -54,6 +58,7 @@ public class RecruiterMeetingService {
     private final EmployerDirectory employerDirectory;
     private final RecruiterCalendar recruiterCalendar;
     private final EventPublisher eventPublisher;
+    private final MeetingCalendarCleanup calendarCleanup;
     private final MeetingProperties properties;
     private final Clock businessClock;
 
@@ -99,7 +104,7 @@ public class RecruiterMeetingService {
         }
         MeetingProposal proposal = proposalRepository.saveAndFlush(new MeetingProposal(participantsOf(match),
                 change.durationMinutes(), sorted(change.slotStarts()), now));
-        eventPublisher.publish(MeetingEvents.proposed(proposal));
+        eventPublisher.publish(MeetingEvents.proposed(proposal, false));
         log.info("Proposed {} meeting dates for match {}", proposal.getSlots().size(), matchId);
         return MeetingViewMapper.toView(proposal, now);
     }
@@ -109,15 +114,37 @@ public class RecruiterMeetingService {
         ownedMatch(recruiterUserId, matchId);
         Instant now = Instant.now();
         validate(change, now);
+        MeetingProposal proposal = expectedProposal(matchId, expectedVersion);
+        boolean rescheduled = proposal.getStatus() == MeetingStatus.SCHEDULED;
+        Optional<ScheduledCalendarEvent> eventToCancel = proposal.replaceSlots(change.durationMinutes(), sorted(change.slotStarts()),
+                companyNameOf(recruiterUserId), now);
+        MeetingProposal saved = proposalRepository.saveAndFlush(proposal);
+        calendarCleanup.cancelLater(saved, eventToCancel, MeetingCalendarCleanup.RESCHEDULED, null, now);
+        eventPublisher.publish(MeetingEvents.proposed(saved, rescheduled));
+        log.info("Replaced meeting dates of match {} (rescheduled: {})", matchId, rescheduled);
+        return MeetingViewMapper.toView(saved, now);
+    }
+
+    @Transactional
+    public MeetingView cancel(UUID recruiterUserId, UUID matchId, String reason, long expectedVersion) {
+        ownedMatch(recruiterUserId, matchId);
+        Instant now = Instant.now();
+        MeetingProposal proposal = expectedProposal(matchId, expectedVersion);
+        String normalizedReason = MeetingCalendarCleanup.normalizedReason(reason);
+        Optional<ScheduledCalendarEvent> eventToCancel = proposal.cancel(MeetingParty.RECRUITER, normalizedReason, now);
+        MeetingProposal saved = proposalRepository.saveAndFlush(proposal);
+        calendarCleanup.cancelLater(saved, eventToCancel, MeetingCalendarCleanup.CANCELLED_BY_RECRUITER, normalizedReason, now);
+        eventPublisher.publish(MeetingEvents.cancelled(saved, MeetingParty.RECRUITER));
+        log.info("Recruiter cancelled the meeting of match {}", matchId);
+        return MeetingViewMapper.toView(saved, now);
+    }
+
+    private MeetingProposal expectedProposal(UUID matchId, long expectedVersion) {
         MeetingProposal proposal = proposalRepository.findByMatchId(matchId).orElseThrow(MeetingNotFoundException::new);
         if (!proposal.hasVersion(expectedVersion)) {
             throw new ObjectOptimisticLockingFailureException(MeetingProposal.class, proposal.getId());
         }
-        proposal.replaceSlots(change.durationMinutes(), sorted(change.slotStarts()), companyNameOf(recruiterUserId), now);
-        MeetingProposal saved = proposalRepository.saveAndFlush(proposal);
-        eventPublisher.publish(MeetingEvents.proposed(saved));
-        log.info("Replaced meeting dates of match {}", matchId);
-        return MeetingViewMapper.toView(saved, now);
+        return proposal;
     }
 
     private ConfirmedMatch ownedMatch(UUID recruiterUserId, UUID matchId) {

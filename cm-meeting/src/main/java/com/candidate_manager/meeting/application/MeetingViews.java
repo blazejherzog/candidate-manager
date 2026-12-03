@@ -1,6 +1,7 @@
 package com.candidate_manager.meeting.application;
 
 import com.candidate_manager.meeting.domain.MeetingStatus;
+import com.candidate_manager.shared.event.MeetingParty;
 import com.candidate_manager.shared.integration.CalendarStatus;
 
 import java.time.Instant;
@@ -13,7 +14,9 @@ public final class MeetingViews {
     }
 
     public record MeetingView(UUID id, MeetingStatus status, int durationMinutes, List<MeetingSlotView> slots,
-                              MeetingSlotView chosenSlot, boolean addedToCalendar, String joinUrl, long version) {
+                              MeetingSlotView chosenSlot, boolean addedToCalendar, String joinUrl,
+                              MeetingParty cancelledBy, Instant cancelledAt, String cancellationReason,
+                              boolean rescheduleRequested, String rescheduleReason, long version) {
     }
 
     public record MeetingSlotView(UUID id, Instant startsAt, Instant endsAt, boolean available) {

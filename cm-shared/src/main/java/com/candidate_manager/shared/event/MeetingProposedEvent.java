@@ -13,7 +13,8 @@ public record MeetingProposedEvent(
         UUID hiringRequestId,
         UUID candidateUserId,
         String positionName,
-        String companyName) implements DomainEvent {
+        String companyName,
+        boolean rescheduled) implements DomainEvent {
 
     public static final String EXCHANGE = "cm.meeting";
     public static final String ROUTING_KEY = "meeting.proposed";

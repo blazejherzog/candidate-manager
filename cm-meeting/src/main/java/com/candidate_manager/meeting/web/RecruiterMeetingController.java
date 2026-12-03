@@ -61,6 +61,12 @@ public class RecruiterMeetingController {
                 new MeetingProposalChange(request.durationMinutes(), request.slotStarts()), request.version());
     }
 
+    @PostMapping("/cancellation")
+    public MeetingView cancel(@PathVariable UUID matchId, @Valid @RequestBody MeetingReasonRequest request,
+                              Principal recruiter) {
+        return recruiterMeetingService.cancel(userIdOf(recruiter), matchId, request.reason(), request.version());
+    }
+
     private static UUID userIdOf(Principal principal) {
         return UUID.fromString(principal.getName());
     }

@@ -129,6 +129,14 @@ rabbitmq:
       exchange: cm.meeting
       routing-key: meeting.needs-new-slots
       durable: true
+    - name: cm-notification.meeting-cancelled
+      exchange: cm.meeting
+      routing-key: meeting.cancelled
+      durable: true
+    - name: cm-notification.meeting-reschedule-requested
+      exchange: cm.meeting
+      routing-key: meeting.reschedule-requested
+      durable: true
 
 matching:
   skill-threshold-percent: 60

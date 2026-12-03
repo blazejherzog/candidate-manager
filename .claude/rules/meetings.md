@@ -14,8 +14,22 @@ paths:
 - One `meeting_proposal` per match (`UNIQUE (match_id)`), with 1–5 `meeting_slot` rows of 30, 45 or 60 minutes, in the
   future and at most 60 days ahead, not overlapping. States: `AWAITING_CANDIDATE` -> `SCHEDULING` -> `SCHEDULED`;
   `SCHEDULING` -> `AWAITING_CANDIDATE` (chosen date taken, others left) or `NEEDS_NEW_SLOTS` (none left, or scheduling
-  gave up). The recruiter can replace the dates only in `AWAITING_CANDIDATE` and `NEEDS_NEW_SLOTS` (kept dates keep
-  their ids). Every change and choice sends the `version` the client saw (409 otherwise; `@Version` for overlaps).
+  gave up). The recruiter can replace the dates in `AWAITING_CANDIDATE` and `NEEDS_NEW_SLOTS` (kept dates keep their
+  ids), and in `SCHEDULED` (moving the meeting) and `CANCELLED` (proposing again), where every date gets a new id so a
+  new calendar event never reuses the `transactionId` of the old one (`meeting_slot` start uniqueness is deferred to
+  commit for this). Every change and choice sends the `version` the client saw (409 otherwise; `@Version` for overlaps).
+- Changing a `SCHEDULED` meeting, only before it starts (409 after, and during `SCHEDULING`): the recruiter moves it
+  (new dates, `MeetingProposedEvent` with `rescheduled = true`) or cancels it; the candidate cancels it or asks for
+  another date (`NEEDS_NEW_SLOTS` with `rescheduleRequestedAt`, the chosen date marked taken). Cancelling keeps the
+  chosen date for display and sets `cancelledBy`, `cancelledAt` and an optional reason (at most 500 characters, shown to
+  both sides). `CANCELLED` is final until the recruiter proposes new dates.
+- The calendar event of a changed meeting is cancelled later, never inside the transaction: the change enqueues a
+  `meeting_calendar_cancellation` row (unique per event) in the same transaction, and `MeetingCalendarCancellationService`
+  (run by the same scheduler, before scheduling) claims rows with `FOR UPDATE SKIP LOCKED` and a lease, calls
+  `POST /me/events/{id}/cancel` with a comment (Outlook sends the candidate a cancellation; 404 counts as done) and marks
+  the row `DONE`. A disconnected or revoked calendar marks it `ABANDONED` (the event stays); failures are retried up to
+  `meeting.scheduling.max-attempts`, then `ABANDONED`. While a row is pending, scheduling does not treat its event
+  (`meeting_key` = the old chosen slot id) as busy, so the candidate can pick the same time again.
 - Free dates: `GET .../meeting/free-slots` reads busy periods and working hours from the recruiter's calendar
   (`RecruiterCalendar` port) for the next 21 calendar days and offers every 30 minutes within working hours on the first
   10 working days from tomorrow (`FreeSlotFinder`). Without working hours in Outlook: Monday–Friday 9–17 Europe/Warsaw.
@@ -29,8 +43,10 @@ paths:
   twice, and a busy period with that `transactionId` (our own event from an attempt that crashed before commit) does
   not count as taken. Calendar failures are retried up to `meeting.scheduling.max-attempts`, then `NEEDS_NEW_SLOTS`.
   A revoked calendar schedules the meeting in the app only (`addedToCalendar = false`).
-- Events (`cm.meeting`): `MeetingProposedEvent` (candidate), `MeetingScheduledEvent` (both), `MeetingSlotTakenEvent`
-  (candidate), `MeetingNeedsNewSlotsEvent` (recruiter), consumed by `cm-notification`.
+- Events (`cm.meeting`): `MeetingProposedEvent` (candidate; `MEETING_RESCHEDULED` when `rescheduled`),
+  `MeetingScheduledEvent` (both), `MeetingSlotTakenEvent` (candidate), `MeetingNeedsNewSlotsEvent` (recruiter),
+  `MeetingCancelledEvent` (the other side than `cancelledBy`), `MeetingRescheduleRequestedEvent` (recruiter), consumed by
+  `cm-notification`.
 - Calendar connection (`/api/recruiter/calendar`, `RECRUITER`): authorization code flow with PKCE against Microsoft
   identity platform (`common` tenant: work, school and personal accounts), scopes `offline_access User.Read
   Calendars.ReadWrite MailboxSettings.Read`. `state` and the code verifier are stored per recruiter in
@@ -49,4 +65,4 @@ paths:
   `http://localhost:5173/calendar/callback`, delegated Graph permissions as above, a client secret; generate the key
   with `openssl rand -base64 32`. Never store these values in the repository.
 - Tests use `ScriptedRecruiterCalendar` (`@Primary`); the scheduler is disabled and tests call
-  `MeetingSchedulingService.scheduleChosenSlots()`. Graph and the token endpoint are tested with `MockRestServiceServer`.
+  `MeetingSchedulingService.scheduleChosenSlots()` and `MeetingCalendarCancellationService.cancelCalendarEvents()`. Graph and the token endpoint are tested with `MockRestServiceServer`.

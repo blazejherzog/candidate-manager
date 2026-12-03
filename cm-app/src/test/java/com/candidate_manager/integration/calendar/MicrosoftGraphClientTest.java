@@ -143,6 +143,34 @@ class MicrosoftGraphClientTest {
                 .isNotInstanceOf(CalendarReconnectRequiredException.class);
     }
 
+    @Test
+    void cancelsEventWithCommentAndTreatsMissingEventAsCancelled() {
+        server.expect(requestTo("https://graph.example.com/v1.0/me/events/AAMk%2Fevent=/cancel"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", "Bearer " + TOKEN))
+                .andExpect(jsonPath("$.comment").value("Rozmowa została odwołana."))
+                .andRespond(withStatus(HttpStatus.ACCEPTED));
+        server.expect(requestTo("https://graph.example.com/v1.0/me/events/gone/cancel"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        client.cancelMeeting(TOKEN, "AAMk/event=", "Rozmowa została odwołana.");
+        client.cancelMeeting(TOKEN, "gone", "Rozmowa została odwołana.");
+
+        server.verify();
+    }
+
+    @Test
+    void reportsRejectedAndFailedCancellations() {
+        server.expect(requestTo(containsString("/cancel"))).andRespond(withStatus(HttpStatus.FORBIDDEN));
+        server.expect(requestTo(containsString("/cancel"))).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+
+        assertThatThrownBy(() -> client.cancelMeeting(TOKEN, "event-1", "Odwołana"))
+                .isInstanceOf(CalendarReconnectRequiredException.class);
+        assertThatThrownBy(() -> client.cancelMeeting(TOKEN, "event-1", "Odwołana"))
+                .isInstanceOf(CalendarUnavailableException.class)
+                .isNotInstanceOf(CalendarReconnectRequiredException.class);
+    }
+
     private static MeetingInvitation invitation(UUID meetingKey) {
         return new MeetingInvitation(meetingKey, "Rozmowa", "Opis", Instant.parse("2026-12-07T09:00:00Z"),
                 Instant.parse("2026-12-07T09:30:00Z"), "jan@example.com", "Jan Kowalski");

@@ -49,10 +49,22 @@ public class ScriptedRecruiterCalendar implements RecruiterCalendar {
         return new CalendarMeeting("event-" + invitation.meetingKey(), "https://teams.example/" + invitation.meetingKey());
     }
 
+    @Override
+    public void cancelMeeting(UUID recruiterUserId, String calendarEventId, String comment) {
+        ScriptedAccount account = accounts.get(recruiterUserId);
+        account.failIfScripted();
+        account.cancellations.add(new ScriptedCancellation(calendarEventId, comment));
+        account.busyPeriods.removeIf(busy -> busy.meetingKey() != null && calendarEventId.equals("event-" + busy.meetingKey()));
+    }
+
+    public record ScriptedCancellation(String calendarEventId, String comment) {
+    }
+
     public static class ScriptedAccount {
 
         private final List<BusyPeriod> busyPeriods = new CopyOnWriteArrayList<>();
         private final List<MeetingInvitation> invitations = new CopyOnWriteArrayList<>();
+        private final List<ScriptedCancellation> cancellations = new CopyOnWriteArrayList<>();
         private volatile CalendarStatus status = CalendarStatus.CONNECTED;
         private volatile WorkingHours workingHours;
         private volatile RuntimeException failure;
@@ -84,6 +96,10 @@ public class ScriptedRecruiterCalendar implements RecruiterCalendar {
 
         public List<MeetingInvitation> invitations() {
             return List.copyOf(invitations);
+        }
+
+        public List<ScriptedCancellation> cancellations() {
+            return List.copyOf(cancellations);
         }
 
         private void failIfScripted() {

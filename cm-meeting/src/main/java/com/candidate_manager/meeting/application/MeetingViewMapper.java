@@ -21,6 +21,11 @@ final class MeetingViewMapper {
                 proposal.chosenSlot().map(slot -> toView(slot, now)).orElse(null),
                 proposal.isAddedToCalendar(),
                 proposal.getJoinUrl(),
+                proposal.getCancelledBy(),
+                proposal.getCancelledAt(),
+                proposal.getCancellationReason(),
+                proposal.getRescheduleRequestedAt() != null,
+                proposal.getRescheduleReason(),
                 proposal.getVersion());
     }
 

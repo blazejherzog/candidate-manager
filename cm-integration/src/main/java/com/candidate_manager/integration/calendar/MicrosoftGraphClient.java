@@ -134,6 +134,24 @@ class MicrosoftGraphClient {
         return new CalendarMeeting(created.path("id").asText(), created.path("onlineMeeting").path("joinUrl").asText(null));
     }
 
+    void cancelMeeting(String accessToken, String calendarEventId, String comment) {
+        try {
+            restClient.post()
+                    .uri(url("/me/events").pathSegment(calendarEventId, "cancel").build().encode().toUri())
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(objectMapper.createObjectNode().put("comment", comment))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound alreadyGone) {
+            log.info("Calendar event to cancel no longer exists");
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden rejected) {
+            throw new CalendarReconnectRequiredException("Microsoft Graph rejected the access: " + rejected.getStatusCode());
+        } catch (RestClientException failure) {
+            throw new CalendarUnavailableException("Microsoft Graph call failed", failure);
+        }
+    }
+
     private ObjectNode eventOf(MeetingInvitation invitation, boolean teamsAllowed) {
         ObjectNode event = objectMapper.createObjectNode();
         event.put("subject", invitation.subject());

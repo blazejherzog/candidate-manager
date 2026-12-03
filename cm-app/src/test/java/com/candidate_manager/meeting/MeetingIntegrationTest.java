@@ -5,11 +5,15 @@ import com.candidate_manager.matching.MatchingTestData;
 import com.candidate_manager.matching.MatchingTestData.ProfileSpec;
 import com.candidate_manager.matching.MatchingTestData.RequestSpec;
 import com.candidate_manager.meeting.ScriptedRecruiterCalendar.ScriptedAccount;
+import com.candidate_manager.meeting.ScriptedRecruiterCalendar.ScriptedCancellation;
 import com.candidate_manager.meeting.application.CandidateMeetingService;
+import com.candidate_manager.meeting.application.MeetingCalendarCancellationService;
 import com.candidate_manager.meeting.application.MeetingSchedulingService;
 import com.candidate_manager.meeting.domain.MeetingStateConflictException;
+import com.candidate_manager.meeting.infrastructure.MeetingCalendarCancellationRepository;
 import com.candidate_manager.meeting.infrastructure.MeetingSchedulingRepository;
 import com.candidate_manager.shared.integration.CalendarReconnectRequiredException;
+import com.candidate_manager.shared.integration.CalendarStatus;
 import com.candidate_manager.shared.integration.CalendarUnavailableException;
 import com.candidate_manager.shared.integration.MeetingInvitation;
 import com.candidate_manager.shared.integration.WorkingHours;
@@ -88,6 +92,12 @@ class MeetingIntegrationTest {
 
     @Autowired
     private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private MeetingCalendarCancellationService calendarCancellationService;
+
+    @Autowired
+    private MeetingCalendarCancellationRepository cancellationRepository;
 
     @Test
     void proposesFreeDatesFromCalendarAndSendsInvitationForChosenDate() throws Exception {
@@ -262,7 +272,6 @@ class MeetingIntegrationTest {
         JsonNode scheduled = json(choose(scenario, meeting.at("/slots/0/id").asText(), meeting.path("version").asLong())
                 .andExpect(status().isOk()));
         choose(scenario, meeting.at("/slots/1/id").asText(), scheduled.path("version").asLong()).andExpect(status().isConflict());
-        replace(scenario, 30, scheduled.path("version").asLong(), at(day, 11, 0)).andExpect(status().isConflict());
     }
 
     @Test
@@ -354,6 +363,247 @@ class MeetingIntegrationTest {
                 .andExpect(jsonPath("$.status").value("NOT_CONFIGURED"));
         mockMvc.perform(post("/api/recruiter/calendar/authorization").with(recruiter(recruiter)))
                 .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void recruiterCancelsScheduledMeetingRemovesItFromCalendarAndCanProposeAgain() throws Exception {
+        Scenario scenario = confirmedScenario();
+        LocalDate day = nextWorkingDay();
+        ScriptedAccount account = calendar.connect(scenario.recruiter());
+        JsonNode scheduled = scheduledMeeting(scenario, day, 10);
+        String eventId = "event-" + scheduled.at("/chosenSlot/id").asText();
+
+        cancelAsRecruiter(scenario, " Stanowisko zostało obsadzone ", scheduled.path("version").asLong() + 1).andExpect(status().isConflict());
+        JsonNode cancelled = json(cancelAsRecruiter(scenario, " Stanowisko zostało obsadzone ", scheduled.path("version").asLong())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelledBy").value("RECRUITER"))
+                .andExpect(jsonPath("$.cancellationReason").value("Stanowisko zostało obsadzone"))
+                .andExpect(jsonPath("$.cancelledAt").isNotEmpty())
+                .andExpect(jsonPath("$.addedToCalendar").value(false))
+                .andExpect(jsonPath("$.joinUrl").isEmpty())
+                .andExpect(jsonPath("$.chosenSlot.id").value(scheduled.at("/chosenSlot/id").asText())));
+        awaitNotification(scenario.candidate(), "MEETING_CANCELLED_BY_RECRUITER");
+        assertThat(account.cancellations()).isEmpty();
+
+        calendarCancellationService.cancelCalendarEvents();
+        calendarCancellationService.cancelCalendarEvents();
+
+        assertThat(account.cancellations()).containsExactly(new ScriptedCancellation(eventId,
+                "Rozmowa została odwołana przez rekrutera. Powód: Stanowisko zostało obsadzone"));
+        assertThat(cancellationStatusesOf(scenario)).containsExactly("DONE");
+        cancelAsCandidate(scenario, null, cancelled.path("version").asLong()).andExpect(status().isConflict());
+        choose(scenario, cancelled.at("/slots/0/id").asText(), cancelled.path("version").asLong()).andExpect(status().isConflict());
+
+        replace(scenario, 30, cancelled.path("version").asLong(), at(day.plusDays(1), 9, 0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AWAITING_CANDIDATE"))
+                .andExpect(jsonPath("$.cancelledBy").isEmpty())
+                .andExpect(jsonPath("$.cancellationReason").isEmpty())
+                .andExpect(jsonPath("$.chosenSlot").isEmpty())
+                .andExpect(jsonPath("$.slots.length()").value(1));
+    }
+
+    @Test
+    void recruiterMovesScheduledMeetingAndCandidateCanPickTheSameTimeAgain() throws Exception {
+        Scenario scenario = confirmedScenario();
+        LocalDate day = nextWorkingDay();
+        ScriptedAccount account = calendar.connect(scenario.recruiter());
+        JsonNode scheduled = scheduledMeeting(scenario, day, 11);
+        String previousSlotId = scheduled.at("/chosenSlot/id").asText();
+
+        JsonNode moved = json(replace(scenario, 45, scheduled.path("version").asLong(), at(day, 11, 0), at(day, 14, 0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AWAITING_CANDIDATE"))
+                .andExpect(jsonPath("$.durationMinutes").value(45))
+                .andExpect(jsonPath("$.addedToCalendar").value(false)));
+        awaitNotification(scenario.candidate(), "MEETING_RESCHEDULED");
+        assertThat(moved.at("/slots/0/id").asText()).isNotEqualTo(previousSlotId);
+
+        choose(scenario, moved.at("/slots/0/id").asText(), moved.path("version").asLong()).andExpect(status().isOk());
+        schedulingService.scheduleChosenSlots();
+        calendarCancellationService.cancelCalendarEvents();
+
+        assertThat(statusOf(scenario)).isEqualTo("SCHEDULED");
+        assertThat(account.invitations()).extracting(MeetingInvitation::meetingKey)
+                .containsExactly(UUID.fromString(previousSlotId), UUID.fromString(moved.at("/slots/0/id").asText()));
+        assertThat(account.cancellations()).extracting(ScriptedCancellation::calendarEventId).containsExactly("event-" + previousSlotId);
+        assertThat(account.cancellations().getFirst().comment())
+                .isEqualTo("Termin rozmowy został zmieniony. Wybierz nowy termin w Candidate Manager.");
+    }
+
+    @Test
+    void candidateAsksForAnotherDateAndRecruiterProposesNewOnes() throws Exception {
+        Scenario scenario = confirmedScenario();
+        LocalDate day = nextWorkingDay();
+        JsonNode meeting = json(propose(scenario, 30, at(day, 9, 0)));
+        JsonNode scheduled = json(choose(scenario, meeting.at("/slots/0/id").asText(), meeting.path("version").asLong())
+                .andExpect(jsonPath("$.status").value("SCHEDULED")));
+
+        JsonNode requested = json(mockMvc.perform(post(candidateMeeting(scenario) + "/reschedule-request").with(candidate(scenario.candidate()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\": \"Jestem wtedy w podróży\", \"version\": %d}".formatted(scheduled.path("version").asLong())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NEEDS_NEW_SLOTS"))
+                .andExpect(jsonPath("$.rescheduleRequested").value(true))
+                .andExpect(jsonPath("$.rescheduleReason").value("Jestem wtedy w podróży"))
+                .andExpect(jsonPath("$.chosenSlot").isEmpty())
+                .andExpect(jsonPath("$.slots[0].available").value(false)));
+        awaitNotification(scenario.recruiter(), "MEETING_RESCHEDULE_REQUESTED");
+        assertThat(cancellationStatusesOf(scenario)).isEmpty();
+
+        replace(scenario, 30, requested.path("version").asLong(), at(day, 9, 0), at(day, 13, 0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AWAITING_CANDIDATE"))
+                .andExpect(jsonPath("$.rescheduleRequested").value(false))
+                .andExpect(jsonPath("$.rescheduleReason").isEmpty())
+                .andExpect(jsonPath("$.slots[0].available").value(true));
+        data.relayAndAwait(() -> notificationCount(scenario.candidate(), "MEETING_PROPOSED") == 2);
+    }
+
+    @Test
+    void candidateCancelsScheduledMeetingAndRecruiterIsTold() throws Exception {
+        Scenario scenario = confirmedScenario();
+        LocalDate day = nextWorkingDay();
+        JsonNode meeting = json(propose(scenario, 30, at(day, 15, 0)));
+        JsonNode scheduled = json(choose(scenario, meeting.at("/slots/0/id").asText(), meeting.path("version").asLong()));
+
+        cancelAsCandidate(scenario, "   ", scheduled.path("version").asLong())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelledBy").value("CANDIDATE"))
+                .andExpect(jsonPath("$.cancellationReason").isEmpty());
+
+        awaitNotification(scenario.recruiter(), "MEETING_CANCELLED_BY_CANDIDATE");
+        assertThat(cancellationStatusesOf(scenario)).isEmpty();
+    }
+
+    @Test
+    void rejectsCancellingMeetingsThatAreNotScheduledOrAlreadyStartedOrOfOtherUsers() throws Exception {
+        Scenario scenario = confirmedScenario();
+        LocalDate day = nextWorkingDay();
+        ScriptedAccount account = calendar.connect(scenario.recruiter());
+        JsonNode meeting = json(propose(scenario, 30, at(day, 12, 0)));
+        long version = meeting.path("version").asLong();
+
+        cancelAsRecruiter(scenario, null, version).andExpect(status().isConflict());
+        cancelAsCandidate(scenario, null, version).andExpect(status().isConflict());
+        JsonNode scheduling = json(choose(scenario, meeting.at("/slots/0/id").asText(), version)
+                .andExpect(jsonPath("$.status").value("SCHEDULING")));
+        cancelAsCandidate(scenario, null, scheduling.path("version").asLong()).andExpect(status().isConflict());
+        replace(scenario, 30, scheduling.path("version").asLong(), at(day, 13, 0)).andExpect(status().isConflict());
+        schedulingService.scheduleChosenSlots();
+        long scheduledVersion = json(mockMvc.perform(get(candidateMeeting(scenario)).with(candidate(scenario.candidate()))))
+                .path("version").asLong();
+
+        cancelAsRecruiter(scenario, "x".repeat(501), scheduledVersion).andExpect(status().isBadRequest());
+        mockMvc.perform(post(recruiterMeeting(scenario) + "/cancellation").with(recruiter(data.recruiter()))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\": %d}".formatted(scheduledVersion)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post(candidateMeeting(scenario) + "/cancellation").with(candidate(data.candidate()))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\": %d}".formatted(scheduledVersion)))
+                .andExpect(status().isNotFound());
+        jdbcTemplate.update("""
+                UPDATE meeting_slot SET starts_at = now() - INTERVAL '5 minutes', ends_at = now() + INTERVAL '25 minutes'
+                WHERE id = (SELECT chosen_slot_id FROM meeting_proposal WHERE match_id = ?)
+                """, scenario.matchId());
+
+        cancelAsRecruiter(scenario, null, scheduledVersion).andExpect(status().isConflict());
+        cancelAsCandidate(scenario, null, scheduledVersion).andExpect(status().isConflict());
+        replace(scenario, 30, scheduledVersion, at(day, 13, 0)).andExpect(status().isConflict());
+        assertThat(statusOf(scenario)).isEqualTo("SCHEDULED");
+        assertThat(account.cancellations()).isEmpty();
+    }
+
+    @Test
+    void leavesEventInCalendarWhenItIsDisconnectedAndGivesUpAfterMaximumAttempts() throws Exception {
+        Scenario disconnected = confirmedScenario();
+        Scenario failing = confirmedScenario();
+        LocalDate day = nextWorkingDay();
+        ScriptedAccount disconnectedAccount = calendar.connect(disconnected.recruiter());
+        ScriptedAccount failingAccount = calendar.connect(failing.recruiter());
+        JsonNode disconnectedMeeting = scheduledMeeting(disconnected, day, 9);
+        JsonNode failingMeeting = scheduledMeeting(failing, day, 9);
+        cancelAsRecruiter(disconnected, null, disconnectedMeeting.path("version").asLong()).andExpect(status().isOk());
+        cancelAsRecruiter(failing, null, failingMeeting.path("version").asLong()).andExpect(status().isOk());
+        disconnectedAccount.status(CalendarStatus.NOT_CONNECTED);
+        failingAccount.failWith(new CalendarUnavailableException("Graph is down"));
+
+        for (int attempt = 1; attempt < MAX_SCHEDULING_ATTEMPTS; attempt++) {
+            calendarCancellationService.cancelCalendarEvents();
+        }
+        assertThat(cancellationStatusesOf(disconnected)).containsExactly("ABANDONED");
+        assertThat(cancellationStatusesOf(failing)).containsExactly("PENDING");
+
+        calendarCancellationService.cancelCalendarEvents();
+        failingAccount.failWith(null);
+        calendarCancellationService.cancelCalendarEvents();
+
+        assertThat(cancellationStatusesOf(failing)).containsExactly("ABANDONED");
+        assertThat(failingAccount.cancellations()).isEmpty();
+        assertThat(disconnectedAccount.cancellations()).isEmpty();
+    }
+
+    @Test
+    void leavesClaimedCalendarCancellationToItsWorkerUntilTheClaimExpires() throws Exception {
+        Scenario scenario = confirmedScenario();
+        LocalDate day = nextWorkingDay();
+        ScriptedAccount account = calendar.connect(scenario.recruiter());
+        JsonNode scheduled = scheduledMeeting(scenario, day, 16);
+        cancelAsRecruiter(scenario, null, scheduled.path("version").asLong()).andExpect(status().isOk());
+        UUID cancellationId = jdbcTemplate.queryForObject("""
+                SELECT cancellation.id FROM meeting_calendar_cancellation cancellation
+                JOIN meeting_proposal proposal ON proposal.id = cancellation.proposal_id WHERE proposal.match_id = ?
+                """, UUID.class, scenario.matchId());
+        Instant now = Instant.now();
+        assertThat(claimCancellations(now)).contains(cancellationId);
+
+        calendarCancellationService.cancelCalendarEvents();
+
+        assertThat(account.cancellations()).isEmpty();
+        assertThat(cancellationStatusesOf(scenario)).containsExactly("PENDING");
+        assertThat(claimCancellations(now.plus(Duration.ofMinutes(3)))).contains(cancellationId);
+    }
+
+    private List<UUID> claimCancellations(Instant now) {
+        return transactionTemplate.execute(transaction -> cancellationRepository.claimPending(500, now, now.plus(Duration.ofMinutes(2))))
+                .stream().map(MeetingCalendarCancellationRepository.CalendarEventCancellation::id).toList();
+    }
+
+    private JsonNode scheduledMeeting(Scenario scenario, LocalDate day, int hour) throws Exception {
+        JsonNode meeting = json(propose(scenario, 30, at(day, hour, 0)));
+        choose(scenario, meeting.at("/slots/0/id").asText(), meeting.path("version").asLong()).andExpect(status().isOk());
+        schedulingService.scheduleChosenSlots();
+        return json(mockMvc.perform(get(recruiterMeeting(scenario)).with(recruiter(scenario.recruiter())))
+                .andExpect(jsonPath("$.status").value("SCHEDULED"))
+                .andExpect(jsonPath("$.addedToCalendar").value(true)));
+    }
+
+    private ResultActions cancelAsRecruiter(Scenario scenario, String reason, long version) throws Exception {
+        return mockMvc.perform(post(recruiterMeeting(scenario) + "/cancellation").with(recruiter(scenario.recruiter()))
+                .contentType(MediaType.APPLICATION_JSON).content(reasonJson(reason, version)));
+    }
+
+    private ResultActions cancelAsCandidate(Scenario scenario, String reason, long version) throws Exception {
+        return mockMvc.perform(post(candidateMeeting(scenario) + "/cancellation").with(candidate(scenario.candidate()))
+                .contentType(MediaType.APPLICATION_JSON).content(reasonJson(reason, version)));
+    }
+
+    private String reasonJson(String reason, long version) throws Exception {
+        return "{\"reason\": %s, \"version\": %d}".formatted(objectMapper.writeValueAsString(reason), version);
+    }
+
+    private int notificationCount(UUID userId, String type) {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM notification WHERE recipient_user_id = ? AND type = ?",
+                Integer.class, userId, type);
+    }
+
+    private List<String> cancellationStatusesOf(Scenario scenario) {
+        return jdbcTemplate.queryForList("""
+                SELECT cancellation.status FROM meeting_calendar_cancellation cancellation
+                JOIN meeting_proposal proposal ON proposal.id = cancellation.proposal_id
+                WHERE proposal.match_id = ?
+                """, String.class, scenario.matchId());
     }
 
     private Scenario confirmedScenario() throws Exception {

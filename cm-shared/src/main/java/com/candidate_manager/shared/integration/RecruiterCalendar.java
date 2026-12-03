@@ -10,4 +10,6 @@ public interface RecruiterCalendar {
     CalendarAvailability availability(UUID recruiterUserId, Instant from, Instant to);
 
     CalendarMeeting createMeeting(UUID recruiterUserId, MeetingInvitation invitation);
+
+    void cancelMeeting(UUID recruiterUserId, String calendarEventId, String comment);
 }
