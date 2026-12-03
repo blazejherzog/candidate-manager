@@ -11,6 +11,7 @@ import com.candidate_manager.shared.directory.CatalogDirectory;
 import com.candidate_manager.shared.directory.CatalogSkill;
 import com.candidate_manager.shared.directory.EmployerCard;
 import com.candidate_manager.shared.directory.EmployerDirectory;
+import com.candidate_manager.shared.directory.MatchPreviewDirectory;
 import com.candidate_manager.shared.event.HiringRequestClosedEvent;
 import com.candidate_manager.shared.event.HiringRequestCriteria;
 import com.candidate_manager.shared.event.HiringRequestPublishedEvent;
@@ -54,6 +55,7 @@ public class HiringRequestService {
     private final EmployerDirectory employerDirectory;
     private final Clock businessClock;
     private final EventPublisher eventPublisher;
+    private final MatchPreviewDirectory matchPreviewDirectory;
 
     @Transactional
     public HiringRequestDetails createDraft(UUID recruiterUserId, HiringRequestChange change) {
@@ -135,6 +137,13 @@ public class HiringRequestService {
                 new HiringRequest(recruiterUserId, original.content(), Instant.now()));
         log.info("Duplicated hiring request {} as draft {}", hiringRequestId, copy.getId());
         return hiringRequestMapper.toDetails(copy, today());
+    }
+
+    @Transactional(readOnly = true)
+    public MatchPreview previewMatches(UUID recruiterUserId, UUID hiringRequestId) {
+        HiringRequest request = findOwned(recruiterUserId, hiringRequestId);
+        request.requireDraft("Only a draft has a match preview; a published hiring request has its matches");
+        return MatchPreviewMapper.toPreview(request, matchPreviewDirectory.countMatchingCandidates(criteriaOf(request)));
     }
 
     private HiringRequestCriteria criteriaOf(HiringRequest request) {

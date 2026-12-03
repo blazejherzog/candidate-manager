@@ -55,6 +55,7 @@ class OpenApiContractIntegrationTest {
             "POST /api/hiring-requests/{id}/publish",
             "POST /api/hiring-requests/{id}/close",
             "POST /api/hiring-requests/{id}/duplicate",
+            "GET /api/hiring-requests/{id}/match-preview",
             "GET /api/matching/hiring-requests/summary",
             "GET /api/candidate/matches",
             "GET /api/candidate/matches/{id}",

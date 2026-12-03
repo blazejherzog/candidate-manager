@@ -28,3 +28,8 @@ paths:
 - Publishing and closing publish `HiringRequestPublishedEvent` / `HiringRequestClosedEvent` (`cm.hiring`) in the same
   transaction, with `HiringRequestCriteria`: everything matching needs, including the city's coordinates (none for
   remote work).
+- Match preview: `GET /api/hiring-requests/{id}/match-preview` (owner, drafts only; 409 after publication) counts the
+  candidates the saved draft would match, as a funnel: skills, then location, then education and experience when the
+  draft sets them. Criteria come from the same `criteriaOf` as publication; `MatchPreviewDirectory` (implemented by
+  `cm-matching`) counts on the matching copies. Only numbers leave the API, and counts from 1 to 4 are returned as
+  `fewerThanFive` without the number, so narrowing the requirements cannot single out a candidate.

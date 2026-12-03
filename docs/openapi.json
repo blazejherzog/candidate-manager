@@ -735,6 +735,46 @@
         },
         "type" : "object"
       },
+      "MatchPreview" : {
+        "properties" : {
+          "biggestDrop" : {
+            "enum" : [ "SKILLS", "LOCATION", "EDUCATION", "EXPERIENCE" ],
+            "type" : "string"
+          },
+          "locationSet" : {
+            "type" : "boolean"
+          },
+          "result" : {
+            "$ref" : "#/components/schemas/MatchPreviewStage"
+          },
+          "skillsSet" : {
+            "type" : "boolean"
+          },
+          "stages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MatchPreviewStage"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "MatchPreviewStage" : {
+        "properties" : {
+          "candidates" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "criterion" : {
+            "enum" : [ "SKILLS", "LOCATION", "EDUCATION", "EXPERIENCE" ],
+            "type" : "string"
+          },
+          "fewerThanFive" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "MatchRecruiter" : {
         "properties" : {
           "email" : {
@@ -2677,6 +2717,43 @@
               }
             },
             "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "hiring-request-controller" ]
+      }
+    },
+    "/api/hiring-requests/{id}/match-preview" : {
+      "get" : {
+        "operationId" : "previewMatches",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MatchPreview"
+                }
+              }
+            },
+            "description" : "OK"
           },
           "default" : {
             "content" : {

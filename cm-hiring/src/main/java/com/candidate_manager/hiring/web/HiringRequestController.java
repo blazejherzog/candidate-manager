@@ -1,6 +1,7 @@
 package com.candidate_manager.hiring.web;
 
 import com.candidate_manager.hiring.application.HiringRequestDetails;
+import com.candidate_manager.hiring.application.MatchPreview;
 import com.candidate_manager.hiring.application.HiringRequestService;
 import com.candidate_manager.hiring.application.HiringRequestSummaryPage;
 import com.candidate_manager.hiring.domain.HiringRequestState;
@@ -55,6 +56,11 @@ public class HiringRequestController {
                                             @RequestParam(defaultValue = "20") @Min(1) @Max(MAX_PAGE_SIZE) int size,
                                             Principal recruiter) {
         return hiringRequestService.list(userIdOf(recruiter), state, page, size);
+    }
+
+    @GetMapping("/{id}/match-preview")
+    public MatchPreview previewMatches(@PathVariable UUID id, Principal recruiter) {
+        return hiringRequestService.previewMatches(userIdOf(recruiter), id);
     }
 
     @GetMapping("/{id}")

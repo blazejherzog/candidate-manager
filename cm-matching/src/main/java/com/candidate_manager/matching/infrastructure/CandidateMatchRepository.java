@@ -19,19 +19,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CandidateMatchRepository {
 
-    private static final String ELIGIBILITY = """
-            NOT request.closed
-            AND request.open_until >= :today
-            AND candidate.complete
-            AND request.work_mode = ANY (candidate.work_modes)
-            AND (request.work_mode = 'REMOTE'
-                 OR candidate.willing_to_relocate
-                 OR distance_km(request.latitude, request.longitude, candidate.latitude, candidate.longitude) <= request.radius_km)
-            AND (request.min_education_rank IS NULL OR candidate.education_rank >= request.min_education_rank)
-            AND (cardinality(request.field_of_study_codes) = 0 OR candidate.field_of_study_code = ANY (request.field_of_study_codes))
-            AND (request.min_experience_rank IS NULL OR candidate.experience_rank >= request.min_experience_rank)
-            AND shared.matched_skill_count * 100 >= request.required_skill_count * :thresholdPercent
-            """;
     private static final String INSERT_MATCHES = """
             WITH inserted AS (
                 INSERT INTO candidate_match (id, hiring_request_id, candidate_id, matched_skill_count,
@@ -75,12 +62,12 @@ public class CandidateMatchRepository {
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
     public List<NewMatch> matchCandidatesToRequest(UUID hiringRequestId, int thresholdPercent, LocalDate today, Instant now) {
-        return jdbcTemplate.query(INSERT_MATCHES.formatted(SKILLS_SHARED_WITH_REQUEST, ELIGIBILITY),
+        return jdbcTemplate.query(INSERT_MATCHES.formatted(SKILLS_SHARED_WITH_REQUEST, MatchingRules.ELIGIBILITY),
                 parameters(thresholdPercent, today, now).addValue("hiringRequestId", hiringRequestId), NEW_MATCH);
     }
 
     public List<NewMatch> matchRequestsToCandidate(UUID candidateId, int thresholdPercent, LocalDate today, Instant now) {
-        return jdbcTemplate.query(INSERT_MATCHES.formatted(SKILLS_SHARED_WITH_CANDIDATE, ELIGIBILITY),
+        return jdbcTemplate.query(INSERT_MATCHES.formatted(SKILLS_SHARED_WITH_CANDIDATE, MatchingRules.ELIGIBILITY),
                 parameters(thresholdPercent, today, now).addValue("candidateId", candidateId), NEW_MATCH);
     }
 

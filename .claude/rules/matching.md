@@ -16,6 +16,9 @@ paths:
   at least one skill are considered, then the rules from `CLAUDE.md` (skill share `matched * 100 >= required *
   matching.skill-threshold-percent`, work mode, `distance_km` within the radius unless remote or relocating, minimum
   education and experience as ranks, any listed field of study, complete profile, open and not expired request).
+- The rules live once in `MatchingRules` (SQL fragments over `request` and `candidate`); matching and the draft match
+  preview (`MatchPreviewRepository`, a read-only count over a parameter row named `request`) both use them, so the
+  preview cannot drift from matching. The preview takes no matching lock: it is an estimate.
 - Ranks are enum ordinals (`MatchingRanks`): keep `EducationLevel` and `ExperienceRange` ordered from lowest to
   highest; reordering them changes matching.
 - Event order: a candidate copy is replaced only by a higher `profile_version` (`ON CONFLICT ... WHERE`), so an outdated

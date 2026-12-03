@@ -49,10 +49,14 @@ public class MatchingTestData {
         return employerTestData.verifiedRecruiter("Acme");
     }
 
-    public UUID publishedRequest(UUID recruiterId, RequestSpec spec) {
-        HiringRequestDetails draft = hiringRequestService.createDraft(recruiterId, new HiringRequestChange("Stanowisko",
+    public HiringRequestDetails draftRequest(UUID recruiterId, RequestSpec spec) {
+        return hiringRequestService.createDraft(recruiterId, new HiringRequestChange("Stanowisko",
                 null, Set.of(), spec.skills(), spec.workMode(), spec.cityId(), spec.radiusKm(), spec.minEducationLevel(),
                 spec.fieldOfStudyCodes(), spec.minExperience()));
+    }
+
+    public UUID publishedRequest(UUID recruiterId, RequestSpec spec) {
+        HiringRequestDetails draft = draftRequest(recruiterId, spec);
         HiringRequestDetails published = hiringRequestService.publish(recruiterId, draft.id(), draft.version());
         relayAndAwait(() -> requestKnown(published.id()));
         return published.id();
