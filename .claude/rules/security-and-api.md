@@ -28,6 +28,25 @@ paths:
   than 2 minutes (a registration takes at most about 35 s): it deletes the user carrying the id, or keeps checking for
   1 hour in case Keycloak creates the user late. The cleanup locks rows with `FOR UPDATE SKIP LOCKED` and completion
   deletes the same row, so exactly one of them wins; a registration completed too late answers 503.
+- Registration is rate limited before anything else runs (only Bean Validation of the body comes first):
+  `RegistrationRateLimiter` counts attempts in fixed one-hour windows in `registration_attempt`, one atomic upsert per
+  key, with limits under `registration.rate-limit.*`:
+  - `ip:<address>`: an IPv4 address (an IPv4-mapped IPv6 address counts as the IPv4 one), or the canonical /64 prefix of
+    an IPv6 address (`ip:2001:db8:1:2::/64`), because one client usually holds a whole /64. Only IP literals are
+    accepted (character and length check first, never a DNS lookup); anything else counts as `ip:invalid`.
+  - `email:<SHA-256 of the trimmed, lower-cased e-mail>`, never the plain e-mail. The hash is unsalted, so it is
+    pseudonymous rather than anonymous (a known address can be checked against it); this is accepted because rows live
+    for one day only.
+  - `global`, a safety limit for all registrations.
+- Exceeding a limit answers 429 with `Retry-After` (seconds until the window ends) and rolls the increments back, so
+  rejected attempts do not use up the e-mail or global limit; allowed attempts count whether the registration succeeds
+  or not. Windows older than one day are deleted by a scheduled cleanup. The `local` profile allows 1000 attempts per
+  address, because local development registers everything from 127.0.0.1.
+- The client address is `request.getRemoteAddr()`. With `server.forward-headers-strategy: native` Tomcat replaces it
+  with the `X-Forwarded-For` value only for requests coming from `server.tomcat.remoteip.internal-proxies`, set from
+  `TRUSTED_PROXIES` (a regular expression) and empty by default, so no address is trusted and the header is ignored.
+  Production sets `TRUSTED_PROXIES` to the addresses of its proxy or load balancer (public ones too), and that proxy
+  must overwrite `X-Forwarded-For` instead of appending to what the client sent.
 - Never delete a Keycloak user found by username or email after an ambiguous failure: a timeout can hide a 409, and the
   user would belong to someone else. Only the `registrationId` attribute identifies users of this registration.
 - Candidate registration publishes `CandidateRegisteredEvent`; `cm-candidate` consumes it and creates the

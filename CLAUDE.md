@@ -101,7 +101,6 @@ A new domain module gets its own rule file scoped to its paths.
 
 ## Known technical debt
 - E-mail notifications are at least once: a crash right after sending can send a message twice.
-- Registration endpoints have no rate limiting (they are now called from the browser).
 - Keycloak realm in the repo is for local development: production needs exact `cm-web` redirect URIs, disabled direct
   access grants and its own client secret.
 - Outbox: a row that always fails to send (e.g. missing exchange) blocks the rows behind it; deliberate

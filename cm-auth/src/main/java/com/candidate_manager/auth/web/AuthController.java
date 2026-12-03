@@ -2,6 +2,7 @@ package com.candidate_manager.auth.web;
 
 import com.candidate_manager.auth.application.UserService;
 import com.candidate_manager.auth.domain.UserRole;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,13 +21,13 @@ public class AuthController {
 
     @PostMapping("/candidate")
     @ResponseStatus(HttpStatus.CREATED)
-    public void registerCandidate(@Valid @RequestBody RegisterUserRequest request) {
-        userService.registerUser(request.toCommand(), UserRole.CANDIDATE);
+    public void registerCandidate(@Valid @RequestBody RegisterUserRequest request, HttpServletRequest httpRequest) {
+        userService.registerUser(request.toCommand(), UserRole.CANDIDATE, httpRequest.getRemoteAddr());
     }
 
     @PostMapping("/recruiter")
     @ResponseStatus(HttpStatus.CREATED)
-    public void registerRecruiter(@Valid @RequestBody RegisterUserRequest request) {
-        userService.registerUser(request.toCommand(), UserRole.RECRUITER);
+    public void registerRecruiter(@Valid @RequestBody RegisterUserRequest request, HttpServletRequest httpRequest) {
+        userService.registerUser(request.toCommand(), UserRole.RECRUITER, httpRequest.getRemoteAddr());
     }
 }

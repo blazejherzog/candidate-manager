@@ -58,7 +58,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(corsProperties.allowedOrigins());
         configuration.setAllowedMethods(ALLOWED_METHODS);
         configuration.setAllowedHeaders(ALLOWED_HEADERS);
-        configuration.setExposedHeaders(List.of(HttpHeaders.LOCATION));
+        configuration.setExposedHeaders(List.of(HttpHeaders.LOCATION, HttpHeaders.RETRY_AFTER));
         configuration.setAllowCredentials(false);
         configuration.setMaxAge(PREFLIGHT_CACHE_DURATION);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

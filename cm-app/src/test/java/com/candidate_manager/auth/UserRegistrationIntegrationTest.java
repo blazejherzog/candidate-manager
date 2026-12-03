@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.UUID;
 
+import static com.candidate_manager.auth.UniqueClientAddress.fromUniqueClientAddress;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -63,7 +64,7 @@ class UserRegistrationIntegrationTest {
                  "firstName": "Jan", "lastName": "Kowalski", "role": "RECRUITER"}
                 """.formatted(username, username, PASSWORD);
 
-        mockMvc.perform(post(CANDIDATE_ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(post(CANDIDATE_ENDPOINT).with(fromUniqueClientAddress()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
 
         assertThat(keycloak.realmRolesOf(username)).contains("CANDIDATE").doesNotContain("RECRUITER");
@@ -86,7 +87,7 @@ class UserRegistrationIntegrationTest {
         String username = uniqueUsername();
         register(CANDIDATE_ENDPOINT, username).andExpect(status().isCreated());
 
-        mockMvc.perform(post(RECRUITER_ENDPOINT).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post(RECRUITER_ENDPOINT).with(fromUniqueClientAddress()).contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody(username, uniqueUsername() + "@example.com")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
@@ -100,7 +101,7 @@ class UserRegistrationIntegrationTest {
         register(CANDIDATE_ENDPOINT, username).andExpect(status().isCreated());
         String otherUsername = uniqueUsername();
 
-        mockMvc.perform(post(CANDIDATE_ENDPOINT).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post(CANDIDATE_ENDPOINT).with(fromUniqueClientAddress()).contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody(otherUsername, username + "@example.com")))
                 .andExpect(status().isConflict());
 
@@ -113,7 +114,7 @@ class UserRegistrationIntegrationTest {
                 {"username": "%s", "email": "not-an-email", "password": "short", "firstName": "", "lastName": "Kowalski"}
                 """.formatted(uniqueUsername());
 
-        mockMvc.perform(post(CANDIDATE_ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(post(CANDIDATE_ENDPOINT).with(fromUniqueClientAddress()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.errors[*].field", hasItems("email", "password", "firstName")));
@@ -167,7 +168,7 @@ class UserRegistrationIntegrationTest {
     }
 
     private ResultActions register(String endpoint, String username) throws Exception {
-        return mockMvc.perform(post(endpoint).contentType(MediaType.APPLICATION_JSON)
+        return mockMvc.perform(post(endpoint).with(fromUniqueClientAddress()).contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody(username, username + "@example.com")));
     }
 

@@ -72,13 +72,14 @@ class CorsIntegrationTest {
     }
 
     @Test
-    void exposesLocationHeaderToFrontend() throws Exception {
+    void exposesLocationAndRetryAfterHeadersToFrontend() throws Exception {
         mockMvc.perform(get("/api/candidates/me")
                         .header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN)
                         .with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString()))
                                 .authorities(new SimpleGrantedAuthority("ROLE_CANDIDATE"))))
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONTEND_ORIGIN))
-                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, containsString(HttpHeaders.LOCATION)));
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, containsString(HttpHeaders.LOCATION)))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, containsString(HttpHeaders.RETRY_AFTER)));
     }
 
     @Test

@@ -10,6 +10,10 @@ outbox:
 registration:
   cleanup:
     enabled: false
+  rate-limit:
+    global: 100000
+    cleanup:
+      enabled: false
 
 messaging:
   retention:

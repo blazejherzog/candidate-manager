@@ -25,8 +25,10 @@ public class UserService {
     private final TransactionTemplate transactionTemplate;
     private final PendingRegistrationRepository pendingRegistrationRepository;
     private final IncompleteRegistrationCleanup incompleteRegistrationCleanup;
+    private final RegistrationRateLimiter registrationRateLimiter;
 
-    public void registerUser(RegisterUserCommand command, UserRole role) {
+    public void registerUser(RegisterUserCommand command, UserRole role, String clientAddress) {
+        registrationRateLimiter.recordAttempt(clientAddress, command.email());
         UUID registrationId = UUID.randomUUID();
         pendingRegistrationRepository.insert(registrationId, Instant.now());
         String userId;

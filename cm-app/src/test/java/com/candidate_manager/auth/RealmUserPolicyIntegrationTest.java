@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.candidate_manager.auth.UniqueClientAddress.fromUniqueClientAddress;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -110,7 +111,7 @@ class RealmUserPolicyIntegrationTest {
 
     private String registerCandidate() throws Exception {
         String username = "user" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        mockMvc.perform(post("/api/auth/register/candidate").contentType(MediaType.APPLICATION_JSON).content("""
+        mockMvc.perform(post("/api/auth/register/candidate").with(fromUniqueClientAddress()).contentType(MediaType.APPLICATION_JSON).content("""
                         {"username": "%s", "email": "%s", "password": "%s", "firstName": "Jan", "lastName": "Kowalski"}
                         """.formatted(username, emailOf(username), PASSWORD)))
                 .andExpect(status().isCreated());

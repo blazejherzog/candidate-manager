@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 
 public class SlowKeycloakProxy implements AutoCloseable {
 
+    private static final Duration USER_CREATION_ANSWER_TIMEOUT = Duration.ofSeconds(60);
     private static final Set<String> HEADERS_SET_BY_HTTP_CLIENT =
             Set.of("host", "content-length", "connection", "upgrade", "expect", "transfer-encoding");
 
@@ -52,7 +53,7 @@ public class SlowKeycloakProxy implements AutoCloseable {
     }
 
     public int awaitUserCreationStatus() throws InterruptedException {
-        if (!userCreationAnswered.await(delay.multipliedBy(5).toMillis(), TimeUnit.MILLISECONDS)) {
+        if (!userCreationAnswered.await(USER_CREATION_ANSWER_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) {
             throw new IllegalStateException("Keycloak did not answer the user creation in time");
         }
         return userCreationStatus;

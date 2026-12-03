@@ -11,3 +11,7 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+registration:
+  rate-limit:
+    per-client-address: 1000

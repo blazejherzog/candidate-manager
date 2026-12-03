@@ -20,7 +20,7 @@ paths:
   forwards `code` and `state` to `POST /api/recruiter/calendar/connection`; production needs its own redirect URI in
   the Entra app registration.
 - CORS applies to `/api/**`, origins come from `app.cors.allowed-origins` (local: `http://localhost:5173`, default: none,
-  i.e. same-origin deployment). Bearer tokens, no cookies, so credentials are not allowed; `Location` is exposed.
+  i.e. same-origin deployment). Bearer tokens, no cookies, so credentials are not allowed; `Location` and `Retry-After` are exposed.
 - The API is described with springdoc, only for `/api/**`. `/v3/api-docs` and Swagger UI are enabled in the `local`
   profile only. Public endpoints are listed once in `PublicEndpoint`, used by both `SecurityConfig` and the description.
 - `docs/openapi.json` is the contract the frontend generates its types from. `OpenApiContractIntegrationTest` fails when

@@ -24,6 +24,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.candidate_manager.auth.UniqueClientAddress.fromUniqueClientAddress;
 import static com.candidate_manager.messaging.OutboxRelayTestSupport.relayAllPendingEvents;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -98,7 +99,7 @@ class CandidateProfileCreationIntegrationTest {
     }
 
     private void register(String endpoint, String username) throws Exception {
-        mockMvc.perform(post(endpoint).contentType(MediaType.APPLICATION_JSON).content("""
+        mockMvc.perform(post(endpoint).with(fromUniqueClientAddress()).contentType(MediaType.APPLICATION_JSON).content("""
                         {"username": "%s", "email": "%s", "password": "Secret-pass-1", "firstName": "Jan", "lastName": "Kowalski"}
                         """.formatted(username, emailOf(username))))
                 .andExpect(status().isCreated());

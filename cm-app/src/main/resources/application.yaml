@@ -1,5 +1,9 @@
 server:
   port: 8080
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: ${TRUSTED_PROXIES:}
 
 app:
   time-zone: Europe/Warsaw
@@ -197,6 +201,13 @@ registration:
     stale-after: PT2M
     abandon-after: PT1H
     batch-size: 20
+  rate-limit:
+    per-client-address: 10
+    per-email: 5
+    global: 300
+    cleanup:
+      enabled: true
+      fixed-delay: PT1H
 
 outbox:
   relay:

@@ -6,6 +6,7 @@ import com.candidate_manager.auth.application.IncompleteRegistrationCleanup;
 import com.candidate_manager.auth.application.RegisterUserCommand;
 import com.candidate_manager.auth.application.RegistrationCleanupProperties;
 import com.candidate_manager.auth.application.RegistrationExpiredException;
+import com.candidate_manager.auth.application.RegistrationRateLimiter;
 import com.candidate_manager.auth.application.UserAlreadyExistsException;
 import com.candidate_manager.auth.application.UserService;
 import com.candidate_manager.auth.domain.UserRole;
@@ -65,6 +66,9 @@ class IncompleteRegistrationCleanupIntegrationTest {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private RegistrationRateLimiter registrationRateLimiter;
+
     @Test
     void removesUserWhenKeycloakAnswersUserCreationAfterTimeout() throws Exception {
         String username = uniqueUsername();
@@ -73,13 +77,13 @@ class IncompleteRegistrationCleanupIntegrationTest {
         try (SlowKeycloakProxy proxy = new SlowKeycloakProxy(keycloak.url(), KEYCLOAK_DELAY)) {
             proxy.answerUserCreationLate();
 
-            assertThatThrownBy(() -> registrationThrough(proxy.url()).userService().registerUser(command(username), UserRole.CANDIDATE));
+            assertThatThrownBy(() -> registrationThrough(proxy.url()).userService().registerUser(command(username), UserRole.CANDIDATE, UniqueClientAddress.next()));
             assertThat(proxy.awaitUserCreationStatus()).isEqualTo(201);
         }
 
         assertThat(keycloak.userExists(username)).isFalse();
         assertThat(countPendingRegistrationsStartedSince(testStart)).isZero();
-        userService.registerUser(command(username), UserRole.CANDIDATE);
+        userService.registerUser(command(username), UserRole.CANDIDATE, UniqueClientAddress.next());
         assertThat(keycloak.realmRolesOf(username)).contains("CANDIDATE");
     }
 
@@ -91,7 +95,7 @@ class IncompleteRegistrationCleanupIntegrationTest {
         try (SlowKeycloakProxy proxy = new SlowKeycloakProxy(keycloak.url(), KEYCLOAK_DELAY)) {
             proxy.forwardUserCreationLate();
 
-            assertThatThrownBy(() -> registrationThrough(proxy.url()).userService().registerUser(command(username), UserRole.CANDIDATE));
+            assertThatThrownBy(() -> registrationThrough(proxy.url()).userService().registerUser(command(username), UserRole.CANDIDATE, UniqueClientAddress.next()));
             assertThat(proxy.awaitUserCreationStatus()).isEqualTo(201);
         }
 
@@ -105,13 +109,13 @@ class IncompleteRegistrationCleanupIntegrationTest {
     @Test
     void keepsExistingUserWhenTimeoutHidesConflict() throws Exception {
         String username = uniqueUsername();
-        userService.registerUser(command(username), UserRole.CANDIDATE);
+        userService.registerUser(command(username), UserRole.CANDIDATE, UniqueClientAddress.next());
         UUID existingUserId = keycloak.userIdOf(username);
 
         try (SlowKeycloakProxy proxy = new SlowKeycloakProxy(keycloak.url(), KEYCLOAK_DELAY)) {
             proxy.answerUserCreationLate();
 
-            assertThatThrownBy(() -> registrationThrough(proxy.url()).userService().registerUser(command(username), UserRole.RECRUITER));
+            assertThatThrownBy(() -> registrationThrough(proxy.url()).userService().registerUser(command(username), UserRole.RECRUITER, UniqueClientAddress.next()));
             assertThat(proxy.awaitUserCreationStatus()).isEqualTo(409);
         }
         cleanupTreatingEveryRegistrationAsStale().removeStaleRegistrations();
@@ -123,10 +127,10 @@ class IncompleteRegistrationCleanupIntegrationTest {
     @Test
     void forgetsRegistrationRejectedAsDuplicateWithoutTouchingExistingUser() {
         String username = uniqueUsername();
-        userService.registerUser(command(username), UserRole.CANDIDATE);
+        userService.registerUser(command(username), UserRole.CANDIDATE, UniqueClientAddress.next());
         Instant testStart = Instant.now();
 
-        assertThatThrownBy(() -> userService.registerUser(command(username), UserRole.CANDIDATE))
+        assertThatThrownBy(() -> userService.registerUser(command(username), UserRole.CANDIDATE, UniqueClientAddress.next()))
                 .isInstanceOf(UserAlreadyExistsException.class);
 
         assertThat(countPendingRegistrationsStartedSince(testStart)).isZero();
@@ -177,7 +181,7 @@ class IncompleteRegistrationCleanupIntegrationTest {
         String username = uniqueUsername();
         Instant testStart = Instant.now();
 
-        userService.registerUser(command(username), UserRole.RECRUITER);
+        userService.registerUser(command(username), UserRole.RECRUITER, UniqueClientAddress.next());
         cleanupTreatingEveryRegistrationAsStale().removeStaleRegistrations();
 
         assertThat(countPendingRegistrationsStartedSince(testStart)).isZero();
@@ -215,9 +219,10 @@ class IncompleteRegistrationCleanupIntegrationTest {
         KeycloakAdminClient keycloakAdminClient = keycloakAdminClient(keycloak.url());
         UserService registrationRacingCleanup = new UserService(keycloakAdminClient, eventPublisher, transactionTemplate,
                 repositoryCleanedUpBeforeCompletion,
-                new IncompleteRegistrationCleanup(keycloakAdminClient, pendingRegistrationRepository, transactionTemplate, cleanupProperties(STALE_AFTER)));
+                new IncompleteRegistrationCleanup(keycloakAdminClient, pendingRegistrationRepository, transactionTemplate, cleanupProperties(STALE_AFTER)),
+                registrationRateLimiter);
 
-        assertThatThrownBy(() -> registrationRacingCleanup.registerUser(command(username), UserRole.CANDIDATE))
+        assertThatThrownBy(() -> registrationRacingCleanup.registerUser(command(username), UserRole.CANDIDATE, UniqueClientAddress.next()))
                 .isInstanceOf(RegistrationExpiredException.class);
 
         assertThat(keycloak.userExists(username)).isFalse();
@@ -241,7 +246,8 @@ class IncompleteRegistrationCleanupIntegrationTest {
         IncompleteRegistrationCleanup cleanup = new IncompleteRegistrationCleanup(
                 keycloakAdminClient, pendingRegistrationRepository, transactionTemplate, cleanupProperties(STALE_AFTER));
         return new Registration(new UserService(
-                keycloakAdminClient, eventPublisher, transactionTemplate, pendingRegistrationRepository, cleanup));
+                keycloakAdminClient, eventPublisher, transactionTemplate, pendingRegistrationRepository, cleanup,
+                registrationRateLimiter));
     }
 
     private IncompleteRegistrationCleanup cleanup(String keycloakUrl) {

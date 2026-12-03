@@ -29,6 +29,7 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import static com.candidate_manager.auth.UniqueClientAddress.fromUniqueClientAddress;
 import static com.candidate_manager.messaging.OutboxRelayTestSupport.relayAllPendingEvents;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -75,7 +76,7 @@ class CandidateProfileIntegrationTest {
     @Test
     void registeredCandidateReadsOwnProfileWithKeycloakToken() throws Exception {
         String username = "user" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        mockMvc.perform(post("/api/auth/register/candidate").contentType(MediaType.APPLICATION_JSON).content("""
+        mockMvc.perform(post("/api/auth/register/candidate").with(fromUniqueClientAddress()).contentType(MediaType.APPLICATION_JSON).content("""
                         {"username": "%s", "email": "%s@example.com", "password": "%s", "firstName": "Jan", "lastName": "Kowalski"}
                         """.formatted(username, username, PASSWORD)))
                 .andExpect(status().isCreated());
