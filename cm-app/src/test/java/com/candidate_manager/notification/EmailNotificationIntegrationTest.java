@@ -8,6 +8,9 @@ import com.candidate_manager.notification.domain.NotificationType;
 import com.candidate_manager.notification.infrastructure.EmailDeliveryRepository;
 import com.candidate_manager.shared.directory.UserAccount;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +27,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -78,7 +82,7 @@ class EmailNotificationIntegrationTest {
         ReceivedMail mail = mails.getFirst();
         assertThat(mail.subject()).isEqualTo("Masz 2 nowe powiadomienia w Candidate Manager");
         assertThat(mail.from()).isEqualTo("no-reply@candidate-manager.localhost");
-        assertThat(mail.text()).contains("Dzień dobry, Ewa!", "Acme jest zainteresowany", "Globex jest zainteresowany",
+        assertThat(mail.text()).contains("Dzień dobry, Ewa!", "Firma „Acme” jest zainteresowana", "Firma „Globex” jest zainteresowana",
                 "http://localhost:5173/matches/" + firstMatch, "http://localhost:5173/matches/" + secondMatch,
                 "http://localhost:5173/settings/email");
         assertThat(mail.html()).contains("href=\"http://localhost:5173/matches/" + firstMatch + "\"");
@@ -99,7 +103,53 @@ class EmailNotificationIntegrationTest {
         emailNotificationService.sendPendingEmails();
         assertThat(mailpit.mailsTo(candidate + "@example.com")).hasSize(1)
                 .first().extracting(ReceivedMail::subject)
-                .isEqualTo("Acme proponuje terminy rozmowy na stanowisko „Magazynier”. Wybierz jeden z nich.");
+                .isEqualTo("Firma „Acme” proponuje terminy rozmowy na stanowisko „Magazynier”. Wybierz jeden z nich.");
+    }
+
+    static Stream<Arguments> expectedTextsWithAndWithoutCompany() {
+        return Stream.of(
+                Arguments.of(NotificationType.MATCH_PROPOSED, "Acme", "Firma „Acme” jest zainteresowana Twoim profilem na stanowisko „Magazynier”."),
+                Arguments.of(NotificationType.MATCH_PROPOSED, null, "Pracodawca jest zainteresowany Twoim profilem na stanowisko „Magazynier”."),
+                Arguments.of(NotificationType.CANDIDATE_INTERESTED, "Acme", "Kandydat jest zainteresowany stanowiskiem „Magazynier”. Możesz zobaczyć jego dane."),
+                Arguments.of(NotificationType.CANDIDATE_INTERESTED, null, "Kandydat jest zainteresowany stanowiskiem „Magazynier”. Możesz zobaczyć jego dane."),
+                Arguments.of(NotificationType.RECRUITER_CONFIRMED, "Acme", "Firma „Acme” potwierdziła zainteresowanie Twoją kandydaturą na stanowisko „Magazynier”. Wkrótce zaproponuje termin rozmowy."),
+                Arguments.of(NotificationType.RECRUITER_CONFIRMED, null, "Pracodawca potwierdził zainteresowanie Twoją kandydaturą na stanowisko „Magazynier”. Wkrótce zaproponuje termin rozmowy."),
+                Arguments.of(NotificationType.RECRUITER_DECLINED, "Acme", "Firma „Acme” nie będzie kontynuować rekrutacji na stanowisko „Magazynier”. Dziękujemy za zainteresowanie."),
+                Arguments.of(NotificationType.RECRUITER_DECLINED, null, "Pracodawca nie będzie kontynuować rekrutacji na stanowisko „Magazynier”. Dziękujemy za zainteresowanie."),
+                Arguments.of(NotificationType.MEETING_PROPOSED, "Acme", "Firma „Acme” proponuje terminy rozmowy na stanowisko „Magazynier”. Wybierz jeden z nich."),
+                Arguments.of(NotificationType.MEETING_PROPOSED, null, "Pracodawca proponuje terminy rozmowy na stanowisko „Magazynier”. Wybierz jeden z nich."),
+                Arguments.of(NotificationType.MEETING_SCHEDULED, "Acme", "Rozmowa na stanowisko „Magazynier” jest umówiona."),
+                Arguments.of(NotificationType.MEETING_SCHEDULED, null, "Rozmowa na stanowisko „Magazynier” jest umówiona."),
+                Arguments.of(NotificationType.MEETING_SLOT_TAKEN, "Acme", "Wybrany termin rozmowy na stanowisko „Magazynier” jest już zajęty. Wybierz inny."),
+                Arguments.of(NotificationType.MEETING_SLOT_TAKEN, null, "Wybrany termin rozmowy na stanowisko „Magazynier” jest już zajęty. Wybierz inny."),
+                Arguments.of(NotificationType.MEETING_NEEDS_NEW_SLOTS, "Acme", "Terminy rozmowy na stanowisko „Magazynier” nie są już dostępne. Zaproponuj kandydatowi nowe."),
+                Arguments.of(NotificationType.MEETING_NEEDS_NEW_SLOTS, null, "Terminy rozmowy na stanowisko „Magazynier” nie są już dostępne. Zaproponuj kandydatowi nowe."),
+                Arguments.of(NotificationType.MEETING_RESCHEDULED, "Acme", "Firma „Acme” zmienia termin rozmowy na stanowisko „Magazynier”. Wybierz nowy termin."),
+                Arguments.of(NotificationType.MEETING_RESCHEDULED, null, "Pracodawca zmienia termin rozmowy na stanowisko „Magazynier”. Wybierz nowy termin."),
+                Arguments.of(NotificationType.MEETING_CANCELLED_BY_RECRUITER, "Acme", "Rozmowa na stanowisko „Magazynier” została odwołana przez pracodawcę."),
+                Arguments.of(NotificationType.MEETING_CANCELLED_BY_RECRUITER, null, "Rozmowa na stanowisko „Magazynier” została odwołana przez pracodawcę."),
+                Arguments.of(NotificationType.MEETING_CANCELLED_BY_CANDIDATE, "Acme", "Kandydat odwołał rozmowę na stanowisko „Magazynier”."),
+                Arguments.of(NotificationType.MEETING_CANCELLED_BY_CANDIDATE, null, "Kandydat odwołał rozmowę na stanowisko „Magazynier”."),
+                Arguments.of(NotificationType.MEETING_RESCHEDULE_REQUESTED, "Acme", "Kandydat prosi o inny termin rozmowy na stanowisko „Magazynier”. Zaproponuj nowe terminy."),
+                Arguments.of(NotificationType.MEETING_RESCHEDULE_REQUESTED, null, "Kandydat prosi o inny termin rozmowy na stanowisko „Magazynier”. Zaproponuj nowe terminy."),
+                Arguments.of(NotificationType.EMPLOYER_VERIFIED, "Acme", "Firma „Acme” została zweryfikowana. Możesz publikować zapotrzebowania."),
+                Arguments.of(NotificationType.EMPLOYER_VERIFIED, null, "Twoja firma została zweryfikowana. Możesz publikować zapotrzebowania."),
+                Arguments.of(NotificationType.EMPLOYER_REJECTED, "Acme", "Weryfikacja firmy „Acme” została odrzucona. Sprawdź powód w profilu firmy."),
+                Arguments.of(NotificationType.EMPLOYER_REJECTED, null, "Weryfikacja Twojej firmy została odrzucona. Sprawdź powód w profilu firmy."));
+    }
+
+    @ParameterizedTest
+    @MethodSource("expectedTextsWithAndWithoutCompany")
+    void usesTheSameTextsAsTheInAppNotifications(NotificationType type, String companyName, String expectedText) {
+        assertThat(subjectOfSingleEmail(type, companyName)).isEqualTo(expectedText);
+    }
+
+    @Test
+    void treatsABlankCompanyNameAsUnknown() {
+        assertThat(subjectOfSingleEmail(NotificationType.MATCH_PROPOSED, " "))
+                .isEqualTo("Pracodawca jest zainteresowany Twoim profilem na stanowisko „Magazynier”.");
+        assertThat(subjectOfSingleEmail(NotificationType.EMPLOYER_VERIFIED, ""))
+                .isEqualTo("Twoja firma została zweryfikowana. Możesz publikować zapotrzebowania.");
     }
 
     @Test
@@ -245,6 +295,16 @@ class EmailNotificationIntegrationTest {
     private void notifyAboutVerification(UUID recipient, NotificationType type, String companyName) {
         transactionTemplate.executeWithoutResult(transaction -> notificationService.notify(UUID.randomUUID(), recipient, type,
                 null, null, null, companyName));
+    }
+
+    private String subjectOfSingleEmail(NotificationType type, String companyName) {
+        UUID candidate = UUID.randomUUID();
+        notify(candidate, type, companyName);
+        makeReady(candidate);
+        emailNotificationService.sendPendingEmails();
+        List<ReceivedMail> mails = mailpit.mailsTo(candidate + "@example.com");
+        assertThat(mails).hasSize(1);
+        return mails.getFirst().subject();
     }
 
     private void makeReady(UUID recipient) {

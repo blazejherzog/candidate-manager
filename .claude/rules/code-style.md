@@ -15,3 +15,7 @@
 - Business dates (`LocalDate`) come from the `Clock` bean in the `app.time-zone` zone (`Europe/Warsaw`), never from
   `LocalDate.now()` without a clock. Bean Validation (`@Future`, custom constraints via `ClockProvider`) uses the
   same clock. `Instant` values do not depend on the zone.
+
+## Polish user-facing texts
+- Never address the user with gendered forms: we do not know their gender ("Interesuje mnie", not "Jestem
+  zainteresowany"; "Nazwa firmy się zmieniła", not "Zmieniłeś nazwę firmy").
