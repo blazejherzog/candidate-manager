@@ -108,6 +108,5 @@ A new domain module gets its own rule file scoped to its paths.
   fail-loud choice. Alternative if needed: `attempts` + `next_attempt_at` columns with backoff.
 - Outbox: one publisher confirm per message; if throughput becomes a problem, measure first, then consider
   more relay instances, batched confirms or correlated confirms.
-- Dead-lettered and unroutable messages are only stored; there is no alerting or re-drive tooling.
 - Meetings: no Google Calendar yet, no Polish public holidays in free dates (busy only if the recruiter's calendar says
   so). A calendar event whose cancellation was abandoned (calendar disconnected or failing) stays in the calendar.

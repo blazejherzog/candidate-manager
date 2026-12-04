@@ -31,3 +31,5 @@ paths:
 - SMTP comes from `spring.mail.*` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`); locally Mailpit from
   `docker-compose.yaml` (UI http://localhost:8025, nothing leaves the machine). Tests use a Mailpit container and read
   what was really sent through its API; the scheduler is disabled and tests call `sendPendingEmails()`.
+- Operations alerts (`messaging.md`) reuse the same `JavaMailSender` and sender address but are sent directly, outside
+  the `email_delivery` queue, to `OPERATIONS_ALERT_EMAIL`.

@@ -63,6 +63,7 @@ spring:
     ssl:
       enabled: ${RABBITMQ_SSL_ENABLED:false}
     publisher-confirm-type: simple
+    connection-timeout: 5s
 
 keycloak:
   url: ${KEYCLOAK_SERVER_URL:}
@@ -241,3 +242,13 @@ messaging:
     published-outbox-event-ttl: 7d
     processed-event-ttl: 30d
     batch-size: 1000
+  monitor:
+    enabled: true
+    fixed-delay: PT1M
+  alerts:
+    recipient: ${OPERATIONS_ALERT_EMAIL:}
+    outbox-age-threshold: PT5M
+    repeat-interval: PT1H
+  redelivery:
+    batch-size: 100
+    confirm-timeout: PT5S

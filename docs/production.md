@@ -42,6 +42,7 @@ Optional:
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Entra ID app registration for the recruiter's Microsoft 365 calendar |
 | `MICROSOFT_TOKEN_ENCRYPTION_KEY` | AES-256 key (32 bytes, Base64, `openssl rand -base64 32`) encrypting stored refresh tokens; never rotate it without reconnecting calendars |
 | `MICROSOFT_REDIRECT_URI` | `<FRONTEND_URL>/calendar/callback`, registered in the Entra app as a "Web" redirect URI |
+| `OPERATIONS_ALERT_EMAIL` | Address that receives operations alerts (see "Operations alerts"); empty: alerts are only logged at ERROR |
 | `ANTHROPIC_API_KEY` | Claude API key for AI normalization of custom skills; without it custom skills stay pending |
 
 Without all four `MICROSOFT_*` values the calendar is `NOT_CONFIGURED` and meetings work in the app only.
@@ -104,8 +105,25 @@ grant. Recreate these settings from it:
   exchanges and queues (`cm.*`, `cm-*`, `cm.dlx`, `cm.unroutable`) itself on the first connection.
 - [ ] TLS between the application and the broker when they do not share a private network: `RABBITMQ_SSL_ENABLED=true`
   and `RABBITMQ_PORT=5671`.
-- [ ] Watch the broker's health through metrics or alerts (to be added in stage 3), because readiness does not include
-  it: while the broker is down, events wait in the outbox and are sent when it is back.
+- [ ] Watch the broker's health through the operations alerts (below), because readiness does not include it: while
+  the broker is down, events wait in the outbox and are sent when it is back, and the outbox alert fires after 5 minutes.
+
+## Operations alerts
+
+Every minute the application checks the dead-letter queues (`<queue>.dlq`), `cm.unroutable.queue` and the outbox.
+
+- [ ] Set `OPERATIONS_ALERT_EMAIL` to a monitored mailbox (a team address, not a person) and make sure the SMTP server
+  accepts mail to it; the sender is `EMAIL_FROM`. Each alert also appears in the log at ERROR, so log-based alerting
+  works without it.
+- [ ] Meaning of an alert (each kind is sent at most once per hour while the condition lasts, across all instances):
+  - dead-letter queue not empty: a consumer failed a message three times. Find the cause in the log, fix it, then use
+    "Kolejki błędów" in the admin panel to send the messages back to processing; duplicates are ignored by consumers.
+  - unroutable messages: an event was published with a routing key no queue is bound to, usually a missing entry in
+    `rabbitmq.queues`. The application cannot redeliver them; inspect them in the RabbitMQ management UI.
+  - outbox: the oldest event not yet sent to RabbitMQ is older than 5 minutes. The broker is unreachable or one row
+    cannot be sent and blocks the rest; check the broker and the `OutboxRelay` log.
+- [ ] The Micrometer gauges `messaging.dead.letter.messages`, `messaging.unroutable.messages` and
+  `messaging.outbox.oldest.pending.age` exist for a future metrics exporter; Actuator does not expose them.
 
 ## Database
 

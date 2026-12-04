@@ -257,6 +257,24 @@
         "required" : [ "code", "state" ],
         "type" : "object"
       },
+      "DeadLetterQueueStatus" : {
+        "properties" : {
+          "messageCount" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "originalQueue" : {
+            "type" : [ "string", "null" ]
+          },
+          "redeliverable" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "EmailSettings" : {
         "properties" : {
           "enabled" : {
@@ -1175,6 +1193,28 @@
         },
         "type" : "object"
       },
+      "RedeliveryResult" : {
+        "properties" : {
+          "movedMessageCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "queue" : {
+            "type" : "string"
+          },
+          "remainingMessageCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "stoppedByBrokerFailure" : {
+            "type" : "boolean"
+          },
+          "targetQueue" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "RegisterUserRequest" : {
         "properties" : {
           "email" : {
@@ -1626,6 +1666,73 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/admin/dead-letters" : {
+      "get" : {
+        "operationId" : "listDeadLetterQueues",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeadLetterQueueStatus"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "admin-dead-letter-controller" ]
+      }
+    },
+    "/api/admin/dead-letters/{queue}/redelivery" : {
+      "post" : {
+        "operationId" : "redeliverDeadLetters",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "queue",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RedeliveryResult"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Error described as RFC 9457 problem details"
+          }
+        },
+        "tags" : [ "admin-dead-letter-controller" ]
+      }
+    },
     "/api/admin/employers" : {
       "get" : {
         "operationId" : "list",

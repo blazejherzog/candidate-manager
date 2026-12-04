@@ -87,6 +87,8 @@ class OpenApiContractIntegrationTest {
             "GET /api/admin/employers/{employerId}",
             "POST /api/admin/employers/{employerId}/approve",
             "POST /api/admin/employers/{employerId}/reject",
+            "GET /api/admin/dead-letters",
+            "POST /api/admin/dead-letters/{queue}/redelivery",
             "GET /api/notifications/email-settings",
             "PUT /api/notifications/email-settings");
 

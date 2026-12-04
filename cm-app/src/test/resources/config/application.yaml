@@ -27,6 +27,12 @@ registration:
 messaging:
   retention:
     enabled: false
+  monitor:
+    enabled: false
+  alerts:
+    recipient: operations@candidate-manager.localhost
+  redelivery:
+    batch-size: 2
 
 skill-normalization:
   enabled: false
