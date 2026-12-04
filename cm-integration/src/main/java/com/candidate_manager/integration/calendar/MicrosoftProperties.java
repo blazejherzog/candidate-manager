@@ -11,7 +11,7 @@ public record MicrosoftProperties(String clientId, String clientSecret, String t
                                   Duration authorizationTtl) {
 
     public boolean isConfigured() {
-        return isPresent(clientId) && isPresent(clientSecret) && isPresent(tokenEncryptionKey);
+        return isPresent(clientId) && isPresent(clientSecret) && isPresent(tokenEncryptionKey) && isPresent(redirectUri);
     }
 
     private static boolean isPresent(String value) {

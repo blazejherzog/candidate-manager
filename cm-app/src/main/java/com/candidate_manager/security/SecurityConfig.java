@@ -31,12 +31,14 @@ import java.util.Map;
 public class SecurityConfig {
 
     private static final String[] API_DOCUMENTATION_PATHS = {"/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**"};
+    private static final String HEALTH_PATHS = "/actuator/health/**";
+    private static final String ACTUATOR_PATHS = "/actuator/**";
     private static final List<String> ALLOWED_METHODS = List.of("GET", "POST", "PUT", "DELETE");
     private static final List<String> ALLOWED_HEADERS = List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE);
     private static final Duration PREFLIGHT_CACHE_DURATION = Duration.ofHours(1);
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtIssuerProperties requiredJwtIssuer) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -45,6 +47,8 @@ public class SecurityConfig {
                     PublicEndpoint.ALL.forEach(endpoint ->
                             auth.requestMatchers(endpoint.method(), endpoint.requestMatcherPattern()).permitAll());
                     auth.requestMatchers(HttpMethod.GET, API_DOCUMENTATION_PATHS).permitAll()
+                            .requestMatchers(HttpMethod.GET, HEALTH_PATHS).permitAll()
+                            .requestMatchers(ACTUATOR_PATHS).denyAll()
                             .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                             .anyRequest().authenticated();
                 })

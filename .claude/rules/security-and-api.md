@@ -19,7 +19,10 @@ paths:
   Keycloak 26.8 requires the `kc-admin-api` client scope) and `cm-web` (public; user login).
 - The API accepts only tokens with audience `cm-backend`. `realm_access.roles` are mapped to `ROLE_<name>`,
   so use `@PreAuthorize("hasRole('RECRUITER')")`. All endpoints except registration
-  (listed in `PublicEndpoint`) require a token; an invalid token is rejected (401) everywhere.
+  (listed in `PublicEndpoint`) and `GET /actuator/health/**` require a token; an invalid token is rejected (401)
+  everywhere. Actuator exposes only `health` without details: liveness, and readiness with the database only, because
+  the outbox keeps events while RabbitMQ is down. Every other `/actuator/**` path is denied in `SecurityConfig` even
+  with a token.
 - Registration is not transactional across Keycloak calls, and a timeout does not say whether Keycloak created the
   user. Every registration therefore gets a random `registrationId`: a `pending_registration` row is stored before
   Keycloak is called, the user gets it as the admin-only attribute `registrationId`, and the row is deleted in the

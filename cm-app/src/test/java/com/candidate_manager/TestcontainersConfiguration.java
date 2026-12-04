@@ -79,6 +79,7 @@ public class TestcontainersConfiguration {
     DynamicPropertyRegistrar keycloakContainerProperties(KeycloakTestContainer keycloak) {
         return registry -> {
             registry.add("keycloak.url", keycloak::url);
+            registry.add("keycloak.realm", () -> KeycloakTestContainer.REALM);
             registry.add("keycloak.client-secret", keycloak::readGeneratedBackendClientSecret);
             registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", keycloak::issuerUri);
         };

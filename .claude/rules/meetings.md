@@ -59,8 +59,9 @@ paths:
   tokens stay valid when superseded, so the loser does no harm. `invalid_grant`, 401 or 403 mark the connection
   `RECONNECT_REQUIRED` (only if the rejected token is still the stored one). Disconnecting deletes the row; it does not
   revoke the consent at Microsoft (the user can remove the app in their Microsoft account).
-- Without `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` and `MICROSOFT_TOKEN_ENCRYPTION_KEY` the calendar is
-  `NOT_CONFIGURED` and meetings work in the app only. Local setup: register an app in Microsoft Entra ID (accounts in
+- Without `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TOKEN_ENCRYPTION_KEY` and
+  `MICROSOFT_REDIRECT_URI` (local default in `application-local.yaml`) the calendar is `NOT_CONFIGURED` and meetings
+  work in the app only. Local setup: register an app in Microsoft Entra ID (accounts in
   any organizational directory and personal Microsoft accounts), platform "Web" with redirect URI
   `http://localhost:5173/calendar/callback`, delegated Graph permissions as above, a client secret; generate the key
   with `openssl rand -base64 32`. Never store these values in the repository.

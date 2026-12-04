@@ -1,4 +1,13 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://replaced-by-keycloak-test-container/realms/cm-realm
+
 app:
+  local-settings-guard:
+    enabled: false
   cors:
     allowed-origins:
       - http://localhost:5173
@@ -30,3 +39,5 @@ meeting:
 
 email-notifications:
   enabled: false
+  from: no-reply@candidate-manager.localhost
+  frontend-url: http://localhost:5173

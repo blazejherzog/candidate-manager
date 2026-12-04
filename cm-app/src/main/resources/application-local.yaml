@@ -1,5 +1,33 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/customer_manager
+    username: cmanager
+    password: password
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/cm-realm
+  mail:
+    host: localhost
+    port: 1025
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
 keycloak:
+  url: http://localhost:8081
+  realm: cm-realm
   client-secret: cm-backend-local-dev-secret
+
+email-notifications:
+  from: no-reply@candidate-manager.localhost
+  frontend-url: http://localhost:5173
+
+microsoft:
+  redirect-uri: http://localhost:5173/calendar/callback
 
 app:
   cors:

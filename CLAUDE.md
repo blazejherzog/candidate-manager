@@ -73,6 +73,7 @@ docker compose up -d                 # Postgres :5433, Keycloak :8081, RabbitMQ 
 ./mvnw test                          # requires running Docker (Testcontainers)
 ./mvnw -pl <module> -am test         # tests for a single module
 ```
+The jar runs without the `local` profile and needs the environment variables listed in `docs/production.md`.
 
 ## Rules (`.claude/rules`)
 Always loaded:
@@ -101,8 +102,8 @@ A new domain module gets its own rule file scoped to its paths.
 
 ## Known technical debt
 - E-mail notifications are at least once: a crash right after sending can send a message twice.
-- Keycloak realm in the repo is for local development: production needs exact `cm-web` redirect URIs, disabled direct
-  access grants and its own client secret.
+- Keycloak realm in the repo is for local development only; the production realm is configured by hand following the
+  checklist in `docs/production.md`.
 - Outbox: a row that always fails to send (e.g. missing exchange) blocks the rows behind it; deliberate
   fail-loud choice. Alternative if needed: `attempts` + `next_attempt_at` columns with backoff.
 - Outbox: one publisher confirm per message; if throughput becomes a problem, measure first, then consider

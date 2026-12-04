@@ -24,9 +24,9 @@ springdoc:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5433/customer_manager
-    username: cmanager
-    password: password
+    url: ${DATABASE_URL:}
+    username: ${DATABASE_USERNAME:}
+    password: ${DATABASE_PASSWORD:}
     driver-class-name: org.postgresql.Driver
   jpa:
     open-in-view: false
@@ -36,7 +36,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8081/realms/cm-realm
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:}
           audiences: cm-backend
   mvc:
     problemdetails:
@@ -46,8 +46,8 @@ spring:
       connect-timeout: 2s
       read-timeout: 5s
   mail:
-    host: ${SMTP_HOST:localhost}
-    port: ${SMTP_PORT:1025}
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:}
     username: ${SMTP_USERNAME:}
     password: ${SMTP_PASSWORD:}
     properties:
@@ -55,15 +55,18 @@ spring:
       mail.smtp.timeout: 10000
       mail.smtp.writetimeout: 10000
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    host: ${RABBITMQ_HOST:}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:}
+    password: ${RABBITMQ_PASSWORD:}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
+    ssl:
+      enabled: ${RABBITMQ_SSL_ENABLED:false}
     publisher-confirm-type: simple
 
 keycloak:
-  url: http://localhost:8081
-  realm: cm-realm
+  url: ${KEYCLOAK_SERVER_URL:}
+  realm: ${KEYCLOAK_REALM:}
   client-id: cm-backend
   client-secret: ${KEYCLOAK_CLIENT_SECRET:}
 
@@ -174,8 +177,8 @@ email-notifications:
   max-attempts: 5
   claim-duration: PT5M
   retention: P30D
-  from: ${EMAIL_FROM:no-reply@candidate-manager.localhost}
-  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  from: ${EMAIL_FROM:}
+  frontend-url: ${FRONTEND_URL:}
 
 company-registry:
   url: https://wl-api.mf.gov.pl
@@ -184,7 +187,7 @@ microsoft:
   client-id: ${MICROSOFT_CLIENT_ID:}
   client-secret: ${MICROSOFT_CLIENT_SECRET:}
   tenant: common
-  redirect-uri: ${MICROSOFT_REDIRECT_URI:http://localhost:5173/calendar/callback}
+  redirect-uri: ${MICROSOFT_REDIRECT_URI:}
   token-encryption-key: ${MICROSOFT_TOKEN_ENCRYPTION_KEY:}
   authority-url: https://login.microsoftonline.com
   graph-url: https://graph.microsoft.com/v1.0
@@ -215,6 +218,21 @@ outbox:
     fixed-delay: 1000
     batch-size: 50
     confirm-timeout: 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
 
 messaging:
   retention:

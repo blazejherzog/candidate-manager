@@ -8,6 +8,20 @@ paths:
 
 # Local environment
 
+- `application.yaml` holds no local values: connections, Keycloak, SMTP, the e-mail sender, the frontend URL and the
+  Microsoft redirect URI come from environment variables (`docs/production.md`). `application-local.yaml` sets the local
+  values for docker compose: datasource (`localhost:5433`, `cmanager`), RabbitMQ (`localhost:5672`, `guest`), the JWT
+  issuer and Keycloak URL and realm (`localhost:8081`, `cm-realm`), the `cm-backend` secret, Mailpit SMTP
+  (`localhost:1025`), the e-mail sender, `http://localhost:5173` as frontend URL and CORS origin, the Microsoft redirect URI,
+  Swagger and the relaxed registration limit.
+- Missing required values stop the start: `@NotBlank` on `KeycloakProperties`, `EmailNotificationProperties` and
+  `JwtIssuerProperties`, and `RequiredConnectionSettingsCheck` for Spring's datasource credentials, RabbitMQ and SMTP
+  (an empty datasource URL already fails in Spring). Keep the empty defaults (`${X:}`) so the check sees an empty value.
+- Outside the `local` profile `LocalSettingsGuard` refuses the local `cm-backend` secret and the CORS origin `*` or any
+  origin whose host (parsed, case-insensitive, any scheme and port) is `localhost`, `::1`, `0.0.0.0` or in `127.0.0.0/8`;
+  values that are not valid URIs count as non-local. Tests disable it (`app.local-settings-guard.enabled: false`),
+  because they use the realm file and the local frontend origin; production never sets the switch or the `local`
+  profile.
 - SQL logging is off by default; enable it locally with `--logging.level.org.hibernate.SQL=debug`.
 - `cm-realm` is imported from `docker-init-keycloak/cm-realm-realm.json` on Keycloak's first start
   (the file name must be `<realm>-realm.json`). An existing realm is never overwritten: after changing
