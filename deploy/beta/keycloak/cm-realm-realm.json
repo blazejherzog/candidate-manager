@@ -1,0 +1,151 @@
+{
+  "realm": "cm-realm",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "passwordPolicy": "length(8)",
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "quickLoginCheckMilliSeconds": 1000,
+  "minimumQuickLoginWaitSeconds": 60,
+  "verifyEmail": true,
+  "smtpServer": {
+    "host": "${REALM_SMTP_HOST}",
+    "port": "${REALM_SMTP_PORT}",
+    "from": "${REALM_SMTP_FROM}",
+    "fromDisplayName": "Candidate Manager",
+    "auth": "${REALM_SMTP_AUTH}",
+    "user": "${REALM_SMTP_USERNAME}",
+    "password": "${REALM_SMTP_PASSWORD}",
+    "starttls": "${REALM_SMTP_STARTTLS}",
+    "ssl": "false"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "CANDIDATE",
+        "description": "Candidate applying for job offers"
+      },
+      {
+        "name": "RECRUITER",
+        "description": "Representative of a company that recruits"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Operator of the application who verifies employers; never granted by registration"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "cm-backend",
+      "name": "Candidate Manager backend",
+      "description": "Confidential client: audience of API access tokens and service account for the Admin API.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${REALM_BACKEND_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "profile",
+        "email",
+        "web-origins",
+        "acr",
+        "kc-admin-api"
+      ]
+    },
+    {
+      "clientId": "cm-web",
+      "name": "Candidate Manager web",
+      "description": "Public client of the browser application (authorization code with PKCE).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "${REALM_FRONTEND_URL}/auth/callback"
+      ],
+      "webOrigins": [
+        "${REALM_FRONTEND_URL}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${REALM_FRONTEND_URL}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "cm-backend-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "cm-backend",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "${REALM_ADMIN_USERNAME}",
+      "enabled": true,
+      "email": "${REALM_ADMIN_EMAIL}",
+      "emailVerified": true,
+      "firstName": "Beta",
+      "lastName": "Administrator",
+      "realmRoles": [
+        "ADMIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${REALM_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "service-account-cm-backend",
+      "enabled": true,
+      "serviceAccountClientId": "cm-backend",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"registrationId\",\"displayName\":\"registrationId\",\"validations\":{\"length\":{\"max\":36}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -75,6 +75,10 @@ docker compose up -d                 # Postgres :5433, Keycloak :8081, RabbitMQ 
 ```
 The jar runs without the `local` profile and needs the environment variables listed in `docs/production.md`.
 
+## Beta environment
+One-server hosted test environment (not production): `deploy/beta` (Dockerfile at the root, compose with Caddy,
+Keycloak in `start` mode, beta realm template, `deploy.sh` and `backup.sh` over SSH), described in `docs/beta.md`.
+
 ## Rules (`.claude/rules`)
 Always loaded:
 - `workflow.md`: plan first, show the diff, never commit, report real test results.

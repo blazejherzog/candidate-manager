@@ -1,0 +1,199 @@
+name: cm-beta
+
+services:
+  caddy:
+    build:
+      context: ${FRONTEND_DIR:-../../../candidate-manager-web}
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_OIDC_AUTHORITY: https://${AUTH_HOST:?set AUTH_HOST}/realms/cm-realm
+        VITE_OIDC_CLIENT_ID: cm-web
+    restart: unless-stopped
+    environment:
+      APP_HOST: ${APP_HOST:?set APP_HOST}
+      AUTH_HOST: ${AUTH_HOST:?set AUTH_HOST}
+      MAIL_HOST: ${MAIL_HOST:?set MAIL_HOST}
+      CADDY_TLS: ${CADDY_TLS:?set CADDY_TLS}
+      MAIL_UI_USERNAME: ${MAIL_UI_USERNAME:?set MAIL_UI_USERNAME}
+      MAIL_UI_PASSWORD_HASH: ${MAIL_UI_PASSWORD_HASH:?set MAIL_UI_PASSWORD_HASH}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      beta:
+        ipv4_address: 10.250.0.10
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  app:
+    build:
+      context: ../..
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/candidate_manager
+      DATABASE_USERNAME: candidate_manager
+      DATABASE_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: candidate_manager
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
+      KEYCLOAK_ISSUER_URI: https://${AUTH_HOST}/realms/cm-realm
+      KEYCLOAK_SERVER_URL: http://keycloak:8080
+      KEYCLOAK_REALM: cm-realm
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?set KEYCLOAK_CLIENT_SECRET}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_STARTTLS:-false}
+      EMAIL_FROM: ${EMAIL_FROM:?set EMAIL_FROM}
+      FRONTEND_URL: https://${APP_HOST}
+      TRUSTED_PROXIES: '10\.250\.0\.10'
+      OPERATIONS_ALERT_EMAIL: ${OPERATIONS_ALERT_EMAIL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_TOKEN_ENCRYPTION_KEY: ${MICROSOFT_TOKEN_ENCRYPTION_KEY:-}
+      MICROSOFT_REDIRECT_URI: https://${APP_HOST}/calendar/callback
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError
+    extra_hosts:
+      - ${AUTH_HOST}:10.250.0.10
+    networks:
+      - beta
+    mem_limit: 1280m
+    depends_on:
+      caddy:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start --import-realm
+    restart: unless-stopped
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgres
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: https://${AUTH_HOST}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?set KEYCLOAK_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD}
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=30
+      REALM_FRONTEND_URL: https://${APP_HOST}
+      REALM_BACKEND_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      REALM_ADMIN_USERNAME: ${REALM_ADMIN_USERNAME:?set REALM_ADMIN_USERNAME}
+      REALM_ADMIN_EMAIL: ${REALM_ADMIN_EMAIL:?set REALM_ADMIN_EMAIL}
+      REALM_ADMIN_PASSWORD: ${REALM_ADMIN_PASSWORD:?set REALM_ADMIN_PASSWORD}
+      REALM_SMTP_HOST: ${SMTP_HOST:-mailpit}
+      REALM_SMTP_PORT: ${SMTP_PORT:-1025}
+      REALM_SMTP_FROM: ${EMAIL_FROM}
+      REALM_SMTP_AUTH: ${SMTP_AUTH:-false}
+      REALM_SMTP_USERNAME: ${SMTP_USERNAME:-}
+      REALM_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      REALM_SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    networks:
+      - beta
+    mem_limit: 1200m
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status": "UP"' <&3
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 300s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/create-databases.sh:/docker-entrypoint-initdb.d/create-databases.sh:ro
+    networks:
+      - beta
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d candidate_manager && pg_isready -U postgres -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: candidate_manager
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/90-beta.conf:ro
+    networks:
+      - beta
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 2000
+    volumes:
+      - mailpit_data:/data
+    networks:
+      - beta
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+networks:
+  beta:
+    ipam:
+      config:
+        - subnet: 10.250.0.0/24
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  rabbitmq_data:
+  mailpit_data:

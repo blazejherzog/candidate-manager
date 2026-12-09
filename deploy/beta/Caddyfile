@@ -1,0 +1,54 @@
+(tls_mode) {
+	tls {$CADDY_TLS}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options "nosniff"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+{$APP_HOST} {
+	import tls_mode
+	import security_headers
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://{$AUTH_HOST}; frame-src https://{$AUTH_HOST}; form-action 'self' https://{$AUTH_HOST}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy app:8080
+	}
+
+	handle /actuator/health/readiness {
+		reverse_proxy app:8080
+	}
+
+	handle {
+		root * /srv
+		@hashedAssets path /assets/*
+		header @hashedAssets Cache-Control "public, max-age=31536000, immutable"
+		@pages not path /assets/*
+		header @pages Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$AUTH_HOST} {
+	import tls_mode
+	import security_headers
+	header ?Content-Security-Policy "frame-ancestors 'self'"
+	reverse_proxy keycloak:8080
+}
+
+{$MAIL_HOST} {
+	import tls_mode
+	import security_headers
+	header ?Content-Security-Policy "frame-ancestors 'self'"
+	basic_auth {
+		{$MAIL_UI_USERNAME} {$MAIL_UI_PASSWORD_HASH}
+	}
+	reverse_proxy mailpit:8025
+}

@@ -1,0 +1,11 @@
+.git
+.idea
+.claude
+**/target
+deploy
+docs
+docker-init-keycloak
+docker-compose.yaml
+Dockerfile
+.dockerignore
+**/*.iml

@@ -2,6 +2,7 @@
 paths:
   - "docker-compose.yaml"
   - "docker-init-keycloak/**"
+  - "deploy/beta/**"
   - "**/src/main/resources/application*.yaml"
   - "**/pom.xml"
 ---
@@ -28,6 +29,10 @@ paths:
   the file, delete the realm in the admin console or remove the `keycloak_pgdata` volume.
   Without the current realm the `registrationId` attribute is dropped silently and incomplete registrations cannot
   be cleaned up.
+- The beta realm template `deploy/beta/keycloak/cm-realm-realm.json` is derived from this file: it differs only in
+  environment placeholders (`${REALM_...}`: `cm-backend` secret, frontend URLs, SMTP, initial administrator), exact
+  redirect URIs and no direct access grants on `cm-web`. Change both files together. Keycloak substitutes only
+  placeholders whose environment variable exists, so message keys such as `${username}` in the user profile stay.
 - The `cm-backend` client secret is fixed for local development only: the realm file sets it and
   `application-local.yaml` repeats it. It protects nothing beyond the local Keycloak, whose admin login is in
   `docker-compose.yaml` anyway. `spring-boot:run` activates the `local` profile (`cm-app/pom.xml`);
