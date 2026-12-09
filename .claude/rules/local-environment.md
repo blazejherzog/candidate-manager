@@ -29,6 +29,11 @@ paths:
   the file, delete the realm in the admin console or remove the `keycloak_pgdata` volume.
   Without the current realm the `registrationId` attribute is dropped silently and incomplete registrations cannot
   be cleaned up.
+- The realm has the display name "Candidate Manager" and Polish as the only supported and the default locale, so the
+  login pages and Keycloak's e-mails are Polish whatever the browser language (the application is Polish only). A
+  realm imported before that keeps English pages: in the admin console (http://localhost:8081, realm `cm-realm`) set
+  Realm settings, General, "Display name", and Realm settings, Localization, "Internationalization" on with `pl` as
+  the only supported and the default locale; or remove the `keycloak_pgdata` volume (this deletes local users).
 - The beta realm template `deploy/beta/keycloak/cm-realm-realm.json` is derived from this file: it differs only in
   environment placeholders (`${REALM_...}`: `cm-backend` secret, frontend URLs, SMTP, initial administrator), exact
   redirect URIs and no direct access grants on `cm-web`. Change both files together. Keycloak substitutes only

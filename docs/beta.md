@@ -8,7 +8,7 @@ Everything lives in `deploy/beta`:
 
 | File | Purpose |
 |---|---|
-| `compose.yaml` | Caddy, the application, Keycloak 26.8.2 (`start`), PostgreSQL 15, RabbitMQ 3 and Mailpit on one network (`10.250.0.0/24`); only Caddy publishes ports 80 and 443 |
+| `compose.yaml` | Caddy, the application, Keycloak 26.8.2 (`start`), PostgreSQL 15, RabbitMQ 3 and Mailpit on one network (`10.250.0.0/24`); only Caddy publishes ports (80 and 443), and Keycloak's admin console listens on the server's loopback only (`127.0.0.1:8180`) |
 | `Caddyfile` | TLS, security headers and routing of the three hosts |
 | `keycloak/cm-realm-realm.json` | Beta realm template, imported on Keycloak's first start with values from the environment |
 | `postgres/create-databases.sh` | Creates the databases and users `candidate_manager` and `keycloak` on the first start of PostgreSQL |
@@ -26,7 +26,9 @@ Everything lives in `deploy/beta`:
   origin (`VITE_API_BASE_URL` is empty), so CORS stays empty.
 - `AUTH_HOST` proxies Keycloak. Keycloak runs in production mode with `KC_HOSTNAME=https://<AUTH_HOST>`, plain HTTP
   only inside the compose network and `KC_PROXY_HEADERS=xforwarded`; Caddy overwrites `X-Forwarded-For`, `-Proto` and
-  `-Host` (it trusts no upstream proxy).
+  `-Host` (it trusts no upstream proxy), and Keycloak trusts these headers only from Caddy's address
+  (`KC_PROXY_TRUSTED_ADDRESSES`). Caddy answers 404 for `/admin/*` and `/realms/master/*`, so the admin console and the
+  `master` realm are not reachable from the internet; see "Keycloak admin console".
 - `MAIL_HOST` shows the Mailpit UI behind basic auth. Mailpit catches every e-mail of the application and of Keycloak
   (account confirmation links); nothing reaches real inboxes until SMTP is switched to Brevo.
 - The application validates tokens against the public issuer `https://<AUTH_HOST>/realms/cm-realm`. The application
@@ -35,7 +37,10 @@ Everything lives in `deploy/beta`:
   internally on `http://keycloak:8080`.
 - `TRUSTED_PROXIES` is Caddy's fixed address `10.250.0.10`, so registration rate limits count real client addresses.
 - Containers restart unless stopped; data lives in named volumes (`cm-beta_postgres_data`, `cm-beta_rabbitmq_data`,
-  `cm-beta_mailpit_data`, `cm-beta_caddy_data` with certificates).
+  `cm-beta_mailpit_data`, `cm-beta_caddy_data` with certificates). RabbitMQ has the fixed host name `rabbitmq`: its
+  node name, and with it its data directory, would otherwise change with every recreated container, losing queued
+  and dead-lettered messages.
+- Container logs rotate (`json-file`, 3 files of 10 MB per container).
 - Memory limits: application 1280 MB, Keycloak 1200 MB, PostgreSQL 512 MB, RabbitMQ 512 MB, Caddy and Mailpit 128 MB
   each, about 3.7 GB in total: comfortable on 12 GB and still possible on 4 GB with swap.
 
@@ -87,8 +92,14 @@ sudo sh get-docker.sh
 sudo usermod -aG docker "$USER"
 exit
 ```
-Log in again, then check `docker compose version`. The script installs the engine, the compose and buildx plugins for
-arm64 or amd64.
+Log in again, then check the versions. The beta needs Docker Engine 28 or newer (the server version) and the compose
+plugin; the script installs the current engine, the compose and buildx plugins for arm64 or amd64:
+```bash
+docker version --format '{{.Server.Version}}'
+docker compose version
+```
+If the server version is older than 28 (an older distribution package, for example), remove that package and run the
+script again.
 
 ## 5. Env file
 
@@ -114,6 +125,7 @@ ssh -i ~/.ssh/candidate-manager-beta ubuntu@<IP> 'chmod 600 beta.env'
 | `EMAIL_FROM` | Sender of the application's and Keycloak's e-mails |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_AUTH`, `SMTP_STARTTLS`, `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP server; Mailpit by default (`mailpit`, `1025`, no auth) |
 | `OPERATIONS_ALERT_EMAIL`, `ANTHROPIC_API_KEY`, `MICROSOFT_*` | Optional, as in `docs/production.md` |
+| `KEYCLOAK_ADMIN_CONSOLE_PORT` | Optional, loopback port of the Keycloak admin console on the server, default `8180` |
 
 Generate the secrets with `openssl rand -hex 24` (passwords) and `openssl rand -hex 32` (`KEYCLOAK_CLIENT_SECRET`);
 hex values need no quoting. Choose the Mailpit password, keep it in your password manager and hash it on the server:
@@ -136,10 +148,17 @@ BETA_SSH_HOST=<IP> BETA_SSH_KEY=~/.ssh/candidate-manager-beta deploy/beta/deploy
 Optional: `BETA_SSH_USER` (default `ubuntu`), `BETA_REMOTE_DIR` (default `candidate-manager-beta` in the user's home),
 `BETA_REMOTE_ENV_FILE` (default `beta.env` in the user's home), `BETA_READINESS_TIMEOUT_SECONDS` (default 900).
 
-The script copies both repositories to the server (without `target`, `node_modules`, `.git`, `dist`), runs
-`docker compose ... up -d --build` there and waits until `https://<APP_HOST>/actuator/health/readiness` answers through
-Caddy. The first run builds both images on the server and takes several minutes; later runs reuse the Maven and npm
-caches. Run it again after every change: it is idempotent.
+The script copies the files tracked by git of both repositories to the server, with their content from the working
+copy (uncommitted changes included). Untracked and ignored files, such as env files, never leave the Mac; a new file
+is deployed once it is added to git, and the frontend's `Dockerfile` and `.dockerignore` must be tracked. Files
+deleted locally are deleted on the server as well. Then it runs `docker compose ... up -d --build` there, waits until
+`https://<APP_HOST>/actuator/health/readiness` answers through Caddy, and removes dangling images and build cache older
+than a week. The first run builds both images on the server and takes several minutes; later runs reuse the Maven and
+npm caches. Run it again after every change: it is idempotent.
+
+On a server with 4 GB, building both images at once can exhaust the memory. Set `BETA_SEQUENTIAL_BUILD=1`: the script
+then builds the application image and the frontend image one after the other before `up -d`. By hand on the server:
+`beta build app && beta build caddy && beta up -d`.
 
 Useful commands on the server:
 ```bash
@@ -156,10 +175,32 @@ beta restart app
 - Application administrator: open `https://<APP_HOST>`, "Zaloguj się", log in as `REALM_ADMIN_USERNAME` with
   `REALM_ADMIN_PASSWORD`. Its e-mail is already confirmed.
 - Testers register in the application. Keycloak sends the confirmation link on their first login; with Mailpit it
-  appears in the Mailpit UI, from where you forward it (or give testers the Mailpit login).
-- Keycloak admin console: `https://<AUTH_HOST>/admin`, `KEYCLOAK_ADMIN_USERNAME` / `KEYCLOAK_ADMIN_PASSWORD`. Keycloak
-  marks this bootstrap account as temporary: create a permanent administrator in the `master` realm and delete the
-  bootstrap one.
+  appears in the Mailpit UI, from where you forward it to the tester yourself. Never give testers the Mailpit login:
+  Mailpit shows everybody's e-mails, including match notifications, which would break the double opt-in privacy.
+  Before inviting testers you do not forward links to, switch to Brevo (section 9).
+- Keycloak admin console: not published (Caddy answers 404 for `/admin` and the `master` realm). Keycloak listens for
+  it on the server's loopback, `127.0.0.1:8180` (`KEYCLOAK_ADMIN_CONSOLE_PORT`), and `KC_HOSTNAME_ADMIN` points the
+  console at `http://localhost:8180`. The console logs in through the `master` realm, whose pages would otherwise use
+  the public `AUTH_HOST`: once after the first deploy, set the "Frontend URL" of the `master` realm to the loopback
+  address, on the server:
+  ```bash
+  set -a && . ~/beta.env && set +a
+  token="$(curl -fsS --data-urlencode "username=$KEYCLOAK_ADMIN_USERNAME" --data-urlencode "password=$KEYCLOAK_ADMIN_PASSWORD" \
+    -d grant_type=password -d client_id=admin-cli http://127.0.0.1:8180/realms/master/protocol/openid-connect/token \
+    | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')"
+  curl -fsS -X PUT -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+    -d '{"attributes":{"frontendUrl":"http://localhost:8180"}}' http://127.0.0.1:8180/admin/realms/master
+  ```
+  Then open an SSH tunnel from the Mac and keep it open while you work:
+  ```bash
+  ssh -i ~/.ssh/candidate-manager-beta -N -L 8180:127.0.0.1:8180 ubuntu@<IP>
+  ```
+  Then open http://localhost:8180/admin/ and log in as `KEYCLOAK_ADMIN_USERNAME` / `KEYCLOAK_ADMIN_PASSWORD`. With another
+  `KEYCLOAK_ADMIN_CONSOLE_PORT`, use that port everywhere instead of 8180.
+- Permanent Keycloak administrator: Keycloak marks the bootstrap account as temporary. In the console (through the
+  tunnel), realm `master`, Users, "Add user" with a username of your choice and "Email verified" on; Credentials, "Set
+  password" with "Temporary" off; Role mapping, "Assign role", filter by realm roles, `admin`. Log out, log in as the
+  new user through the tunnel, and delete the bootstrap user in Users.
 
 ## 8. Hetzner fallback
 
@@ -168,6 +209,7 @@ Falkenstein or Nuremberg, with your SSH key. Differences:
 - Firewall: Hetzner images do not block ports; if you attach a Hetzner Cloud Firewall, allow TCP 22, 80, 443 (and
   UDP 443). Skip the iptables step.
 - The user is `root`: `BETA_SSH_USER=root`.
+- Deploy with `BETA_SEQUENTIAL_BUILD=1` (section 6), so the two image builds do not run at the same time.
 - Add swap, because the memory limits total about 3.7 GB:
   ```bash
   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
@@ -204,16 +246,37 @@ The images build natively on amd64 as well; everything else is the same.
 ```bash
 BETA_SSH_HOST=<IP> BETA_SSH_KEY=~/.ssh/candidate-manager-beta deploy/beta/backup.sh
 ```
-It writes `pg_dump` custom-format dumps of `candidate_manager` and `keycloak` to `~/beta-backups` on the server and
-copies them to `~/candidate-manager-beta-backups` on the Mac (`BETA_LOCAL_BACKUP_DIR`). Both databases belong together:
-restore them from the same run. Restore on the server, with the application and Keycloak stopped:
+It stops the application and Keycloak for the time of the dumps (downtime of about a minute, including their
+restart), so both dumps show the same moment, and starts again only those of them that were running before, also when
+a dump fails. The stop, the dumps and the restart run as one script on the server, so a dropped SSH connection cannot
+leave the services stopped; its output goes to `~/beta-backups/<timestamp>.log`, which the script prints at the end.
+It writes `pg_dump` custom-format dumps of
+`candidate_manager` and `keycloak` to `~/beta-backups` on the server (a failed dump leaves no file) and copies them to
+`~/candidate-manager-beta-backups` on the Mac (`BETA_LOCAL_BACKUP_DIR`). Both databases belong together: restore them
+from the same run.
+
+Restore on the same server, with the application and Keycloak stopped:
 ```bash
 beta stop app keycloak
-beta exec -T postgres pg_restore --username postgres --clean --if-exists --dbname candidate_manager < beta-backups/<file>-candidate_manager.dump
-beta exec -T postgres pg_restore --username postgres --clean --if-exists --dbname keycloak < beta-backups/<file>-keycloak.dump
+beta exec -T postgres pg_restore --username postgres --clean --if-exists --exit-on-error --dbname candidate_manager < beta-backups/<file>-candidate_manager.dump
+beta exec -T postgres pg_restore --username postgres --clean --if-exists --exit-on-error --dbname keycloak < beta-backups/<file>-keycloak.dump
 beta start keycloak app
 ```
-Old dumps are not deleted automatically.
+`--exit-on-error` stops at the first error instead of reporting errors at the end of a partial restore; if it stops,
+fix the cause and run the same command again (`--clean` replaces what the failed run created).
+
+Restore onto a new server:
+1. Prepare the server (sections 1 to 4) and create `~/beta.env` (section 5). `KEYCLOAK_CLIENT_SECRET` must be the one
+   of the old server, because the restored realm holds it; the other passwords may be new (the dumps contain no
+   database roles; RabbitMQ is not part of the backup, so dead-lettered messages of the old server are lost).
+2. Run `deploy.sh` once (section 6). It creates empty databases, imports a fresh realm and starts everything.
+3. Copy the dumps of one run to the server:
+   ```bash
+   ssh -i ~/.ssh/candidate-manager-beta ubuntu@<IP> 'mkdir -p beta-backups && chmod 700 beta-backups'
+   scp -i ~/.ssh/candidate-manager-beta ~/candidate-manager-beta-backups/<file>-*.dump ubuntu@<IP>:beta-backups/
+   ```
+4. Restore both dumps as above (stop, two `pg_restore`, start); the restored realm replaces the freshly imported one.
+5. Check `https://<APP_HOST>`, log in with an existing account, and switch DNS if the address changed (section 10).
 
 ## 12. Local test of the beta stack
 
@@ -234,7 +297,22 @@ Ports 80 and 443 must be free; nothing else is published, so the local developme
    docker compose -f deploy/beta/compose.yaml --env-file <env file> cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-local-root.crt
    sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain caddy-local-root.crt
    ```
-4. Stop it with `down` (the same files); `down -v` also deletes the data, the realm and the certificate authority.
+4. The Keycloak admin console is at http://localhost:8180/admin/ directly, without a tunnel, after the one-time
+   "Frontend URL" step of section 7 (run it on the Mac with the local env file).
+5. Stop it with `down` (the same files); `down -v` also deletes the data, the realm and the certificate authority.
+
+## 13. Polish login pages on an existing realm
+
+The realm template sets the display name "Candidate Manager", internationalization with Polish as the only supported
+and the default locale, so the login pages and Keycloak's e-mails (e-mail confirmation, password reset) are Polish
+whatever the browser language. A realm imported before this change keeps English pages, because an existing realm is
+never imported again. Change it once in the admin console (through the tunnel from section 7, realm `cm-realm`):
+1. Realm settings, General: "Display name" `Candidate Manager`; Save.
+2. Realm settings, Localization: "Internationalization" on, "Supported locales" only `Polski` (`pl`), "Default locale"
+   `pl`; Save.
+3. Open the login page in a private window: the title reads "Zaloguj się do Candidate Manager".
+
+Deleting the `keycloak` database instead would import the realm again but also delete every beta user.
 
 ## What the beta deliberately lacks
 

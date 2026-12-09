@@ -1,6 +1,12 @@
 {
   "realm": "cm-realm",
   "enabled": true,
+  "displayName": "Candidate Manager",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "pl"
+  ],
+  "defaultLocale": "pl",
   "sslRequired": "external",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,

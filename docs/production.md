@@ -57,6 +57,10 @@ grant. Recreate these settings from it:
   public URL behind TLS; realm "Require SSL" is at least `external requests`.
 - [ ] Realm login settings: user registration off (users register through the API), login with e-mail on, duplicate
   e-mails off, password policy at least `length(8)`.
+- [ ] Realm name shown to users (Realm settings, General): "Display name" `Candidate Manager`.
+- [ ] Language (Realm settings, Localization): internationalization on, `pl` as the only supported locale and the
+  default locale, so the login pages and Keycloak's e-mails are Polish whatever the browser language (the
+  application is Polish only).
 - [ ] Realm roles `CANDIDATE`, `RECRUITER` and `ADMIN`.
 - [ ] Tokens: "Revoke refresh token" on with maximum reuse `0`.
 - [ ] Brute force detection on: lockout temporary (not permanent), 5 failures, wait increment 60 s, maximum wait 15 min,

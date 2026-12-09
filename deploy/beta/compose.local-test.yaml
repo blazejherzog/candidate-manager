@@ -1,6 +1,11 @@
 services:
   caddy-local-ca-truststore:
     image: eclipse-temurin:21-jre
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
     command:
       - bash
       - -c

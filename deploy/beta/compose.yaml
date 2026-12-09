@@ -1,7 +1,14 @@
 name: cm-beta
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   caddy:
+    logging: *default-logging
     build:
       context: ${FRONTEND_DIR:-../../../candidate-manager-web}
       args:
@@ -35,6 +42,7 @@ services:
       retries: 3
 
   app:
+    logging: *default-logging
     build:
       context: ../..
     restart: unless-stopped
@@ -82,6 +90,7 @@ services:
         condition: service_healthy
 
   keycloak:
+    logging: *default-logging
     image: quay.io/keycloak/keycloak:26.8.2
     command: start --import-realm
     restart: unless-stopped
@@ -94,6 +103,8 @@ services:
       KC_HOSTNAME: https://${AUTH_HOST}
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
+      KC_PROXY_TRUSTED_ADDRESSES: 10.250.0.10
+      KC_HOSTNAME_ADMIN: http://localhost:${KEYCLOAK_ADMIN_CONSOLE_PORT:-8180}
       KC_HEALTH_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?set KEYCLOAK_ADMIN_USERNAME}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD}
@@ -110,6 +121,8 @@ services:
       REALM_SMTP_USERNAME: ${SMTP_USERNAME:-}
       REALM_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       REALM_SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_ADMIN_CONSOLE_PORT:-8180}:8080"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
     networks:
@@ -131,6 +144,7 @@ services:
         condition: service_healthy
 
   postgres:
+    logging: *default-logging
     image: postgres:15
     restart: unless-stopped
     environment:
@@ -144,13 +158,15 @@ services:
       - beta
     mem_limit: 512m
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d candidate_manager && pg_isready -U postgres -d keycloak"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   rabbitmq:
+    logging: *default-logging
     image: rabbitmq:3
+    hostname: rabbitmq
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: candidate_manager
@@ -169,6 +185,7 @@ services:
       start_period: 30s
 
   mailpit:
+    logging: *default-logging
     image: axllent/mailpit:v1.21
     restart: unless-stopped
     environment:
